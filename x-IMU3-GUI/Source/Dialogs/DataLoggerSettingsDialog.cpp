@@ -1,7 +1,7 @@
 #include "CustomLookAndFeel.h"
 #include "DataLoggerSettingsDialog.h"
 
-DataLoggerSettingsDialog::DataLoggerSettingsDialog(const Settings &settings) : Dialog(BinaryData::settings_svg, "Data Logger Settings", "Start") {
+DataLoggerSettingsDialog::DataLoggerSettingsDialog() : Dialog(BinaryData::settings_svg, "Data Logger Settings", "Start", "Cancel", &defaultsButton, iconButtonWidth) {
     addAndMakeVisible(destinationLabel);
     addAndMakeVisible(destinationSelector);
     addAndMakeVisible(nameLabel);
@@ -9,26 +9,30 @@ DataLoggerSettingsDialog::DataLoggerSettingsDialog(const Settings &settings) : D
     addAndMakeVisible(timeLabel);
     addAndMakeVisible(timeValue);
     addAndMakeVisible(timeUnit);
+    addAndMakeVisible(defaultsButton);
 
-    settings.destination.createDirectory();
+    nameValue.setDefaultText("Log " + juce::Time::getCurrentTime().formatted("%Y-%m-%d %H-%M-%S"));
 
-    destinationSelector.setFiles({settings.destination});
-    nameValue.setDefaultText("Logged Data " + juce::Time::getCurrentTime().formatted("%Y-%m-%d %H-%M-%S"));
-    nameValue.setText(settings.nameEmpty ? "" : settings.name, false);
-    timeValue.setText(juce::String(settings.timeValue), false);
-    timeUnit.addItemList({"Unlimited", "Hours", "Minutes", "Seconds"}, 1);
-    timeUnit.setSelectedItemIndex(static_cast<int>(settings.timeUnit), juce::dontSendNotification);
+    for (const auto &unit: timeUnits) {
+        timeUnit.addItem(unit.name, timeUnit.getNumItems() + 1);
+    }
 
     destinationSelector.onChange = nameValue.onTextChange = [&] {
         setOkButton(destinationSelector.isValid());
     };
-    destinationSelector.onChange();
 
     timeUnit.onChange = [&] {
         timeValue.setEnabled(timeUnit.getSelectedItemIndex() > 0);
         timeValue.applyColourToAllText(timeUnit.getSelectedItemIndex() > 0 ? findColour(juce::TextEditor::textColourId) : juce::Colour());
     };
-    timeUnit.onChange();
+
+    defaultsButton.onClick = [&] {
+        std::ignore = DataLoggerSettings::getFile().deleteFile();
+        load();
+    };
+
+    setOkButton(false);
+    load();
 
     setSize(600, calculateHeight(3));
 }
@@ -56,12 +60,41 @@ void DataLoggerSettingsDialog::resized() {
     timeUnit.setBounds(secondsRow.removeFromLeft(columnWidth));
 }
 
-DataLoggerSettingsDialog::Settings DataLoggerSettingsDialog::getSettings() const {
-    Settings settings;
+DataLoggerSettings DataLoggerSettingsDialog::getSettings() const {
+    DataLoggerSettings settings;
     settings.destination = destinationSelector.getFiles()[0];
-    settings.name = nameValue.getTextOrDefault().trim();
-    settings.nameEmpty = nameValue.getText().isEmpty();
-    settings.timeValue = timeValue.getText().getFloatValue();
-    settings.timeUnit = static_cast<Settings::TimeUnit>(timeUnit.getSelectedItemIndex());
+    settings.name = nameValue.getText().trim();
+    settings.seconds = static_cast<std::uint32_t>(timeValue.getText().getDoubleValue() * timeUnits[(size_t) timeUnit.getSelectedItemIndex()].seconds);
+
+    settings.save();
+
+    if (settings.name.isEmpty()) {
+        settings.name = nameValue.getTextToShowWhenEmpty();
+    }
+
     return settings;
+}
+
+void DataLoggerSettingsDialog::load() {
+    DataLoggerSettings settings;
+    settings.load();
+
+    std::ignore = settings.destination.createDirectory();
+    destinationSelector.setFiles({settings.destination});
+
+    nameValue.setText(settings.name);
+
+    if (settings.seconds == 0) {
+        timeUnit.setSelectedItemIndex(0);
+        timeValue.setText("10");
+        return;
+    }
+
+    for (int index = 1; index < (int) timeUnits.size(); index++) {
+        if ((settings.seconds % timeUnits[(size_t) index].seconds) == 0) {
+            timeUnit.setSelectedItemIndex(index);
+            timeValue.setText(juce::String(settings.seconds / timeUnits[(size_t) index].seconds));
+            break;
+        }
+    }
 }
