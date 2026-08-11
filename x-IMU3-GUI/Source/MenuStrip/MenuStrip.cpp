@@ -4,6 +4,7 @@
 #include "Dialogs/AboutDialog.h"
 #include "Dialogs/ApplicationSettingsDialog.h"
 #include "Dialogs/ConvertingFilesDialog.h"
+#include "Dialogs/DataLoggerSettingsDialog.h"
 #include "Dialogs/FindConnectionsDialog.h"
 #include "Dialogs/ManualConnectionDialog.h"
 #include "Dialogs/MessageDialog.h"
@@ -67,7 +68,7 @@ MenuStrip::MenuStrip(juce::ValueTree &windowLayout_, juce::ThreadPool &threadPoo
         });
     };
 
-    juce::File(dataLoggerSettings.destination).createDirectory();
+    dataLoggerSettings.load();
 
     dataLoggerStartStopButton.onClick = [&] {
         if (isTimerRunning()) {
@@ -82,7 +83,7 @@ MenuStrip::MenuStrip(juce::ValueTree &windowLayout_, juce::ThreadPool &threadPoo
             if (auto *dialog = dynamic_cast<DataLoggerSettingsDialog *>(DialogQueue::getSingleton().getActive())) {
                 dataLoggerSettings = dialog->getSettings();
 
-                dataLoggerName = dataLoggerSettings.name;
+                dataLoggerName = dialog->getName();
 
                 const auto startDataLogger = [&] {
                     std::vector<ximu3::Connection *> connections;
@@ -642,9 +643,10 @@ void MenuStrip::setWindowLayout(juce::ValueTree windowLayout_) {
 
 void MenuStrip::timerCallback() {
     const auto timePassed = juce::Time::getCurrentTime() - dataLoggerStartTime;
-    if (dataLoggerSettings.getTime().has_value() && timePassed >= *dataLoggerSettings.getTime()) {
+    const auto time = juce::RelativeTime::seconds(dataLoggerSettings.seconds);
+    if (dataLoggerSettings.seconds != 0 && timePassed >= time) {
         dataLoggerStartStopButton.setToggleState(false, juce::sendNotificationSync);
-        dataLoggerTime.setTime(*dataLoggerSettings.getTime());
+        dataLoggerTime.setTime(time);
     } else {
         dataLoggerTime.setTime(timePassed);
     }
