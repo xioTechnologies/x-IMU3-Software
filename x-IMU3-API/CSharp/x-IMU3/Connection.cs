@@ -72,9 +72,9 @@ namespace Ximu3
             CApi.XIMU3_connection_close(wrapped);
         }
 
-        public CApi.XIMU3_PingResponse? Ping()
+        public CApi.XIMU3_PingResponse? Ping(UInt32 retries = CApi.XIMU3_DEFAULT_RETRIES, UInt32 timeout = CApi.XIMU3_DEFAULT_TIMEOUT)
         {
-            var response = CApi.XIMU3_connection_ping(wrapped);
+            var response = CApi.XIMU3_connection_ping(wrapped, retries, timeout);
 
             if (Helpers.ToString(response.interface_).Length == 0)
             {
@@ -97,9 +97,9 @@ namespace Ximu3
             Marshal.GetDelegateForFunctionPointer<PingAsyncCallback>(context)(response);
         }
 
-        public void PingAsync(PingAsyncCallback callback)
+        public void PingAsync(PingAsyncCallback callback, UInt32 retries = CApi.XIMU3_DEFAULT_RETRIES, UInt32 timeout = CApi.XIMU3_DEFAULT_TIMEOUT)
         {
-            CApi.XIMU3_connection_ping_async(wrapped, PingAsyncCallbackInternal, Marshal.GetFunctionPointerForDelegate(callback));
+            CApi.XIMU3_connection_ping_async(wrapped, retries, timeout, PingAsyncCallbackInternal, Marshal.GetFunctionPointerForDelegate(callback));
         }
 
         public CommandMessage? SendCommand(string command, UInt32 retries = CApi.XIMU3_DEFAULT_RETRIES, UInt32 timeout = CApi.XIMU3_DEFAULT_TIMEOUT)
