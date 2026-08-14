@@ -251,8 +251,7 @@ def _open(device: ximu3.Device, timeout: int) -> Connection:
 
         time.sleep(_LOOP_SLEEP)
 
-    if isinstance(device.connection_config, ximu3.UdpConnectionConfig):
-        ping(connection)
+    ping(connection)  # ping response
 
     return connection
 
