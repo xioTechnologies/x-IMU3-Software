@@ -64,11 +64,9 @@ impl GenericConnection for FileConnection {
             let mut buffer = [0u8; 2048];
 
             while close_receiver.try_recv().is_err() {
-                if let Ok(number_of_bytes) = file.read(&mut buffer) {
-                    if number_of_bytes == 0 {
-                        break;
-                    }
-                    receiver.lock().unwrap().receive_bytes(&buffer[..number_of_bytes]);
+                match file.read(&mut buffer) {
+                    Ok(0) | Err(_) => break,
+                    Ok(number_of_bytes) => receiver.lock().unwrap().receive_bytes(&buffer[..number_of_bytes]),
                 }
             }
 
