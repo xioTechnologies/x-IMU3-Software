@@ -84,17 +84,18 @@ DeviceSettingsWindow::DeviceSettingsWindow(const juce::ValueTree &windowLayout_,
     backupButton.onClick = [this] {
         juce::String fileName = "Unknown Device";
         if (auto response = connectionPanel.getConnection()->getPingResponse()) {
-            fileName = juce::String(response->device_name) + " " + juce::String(response->serial_number);
+            fileName = juce::String(response->device_name) + " (" + juce::String(response->model) + " " + juce::String(response->serial_number) + ")";
         }
 
         std::ignore = deviceSettingsDirectory.createDirectory();
         fileChooser = std::make_unique<juce::FileChooser>("Backup Settings", deviceSettingsDirectory.getChildFile(fileName), "*.json");
         fileChooser->launchAsync(juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::warnAboutOverwriting, [this](const juce::FileChooser &) {
-            if (fileChooser->getResult() == juce::File()) {
+            auto file = fileChooser->getResult();
+
+            if (file == juce::File()) {
                 return;
             }
 
-            const auto file = fileChooser->getResult().withFileExtension("json");
             std::ignore = file.deleteFile();
 
             disabledOverlay.setVisible(true);
@@ -131,14 +132,16 @@ DeviceSettingsWindow::DeviceSettingsWindow(const juce::ValueTree &windowLayout_,
 
         fileChooser = std::make_unique<juce::FileChooser>("Select Backup", mostRecent.existsAsFile() ? mostRecent : deviceSettingsDirectory, "*.json");
         fileChooser->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles, [this](const juce::FileChooser &) {
-            if (fileChooser->getResult() == juce::File()) {
+            auto file = fileChooser->getResult();
+
+            if (file == juce::File()) {
                 return;
             }
 
             disabledOverlay.setVisible(true);
 
-            threadPool.addJob([this, self = SafePointer<juce::Component>(this), connection = connectionPanel.getConnection(), filePath = fileChooser->getResult().getFullPathName().toStdString()] {
-                const auto result = ximu3::settings_restore(filePath, *connection);
+            threadPool.addJob([this, self = SafePointer<juce::Component>(this), connection = connectionPanel.getConnection(), file] {
+                const auto result = ximu3::settings_restore(file.getFullPathName().toStdString(), *connection);
 
                 juce::MessageManager::callAsync([this, self, result] {
                     if (self == nullptr) {
