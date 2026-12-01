@@ -32,7 +32,7 @@ MenuStrip::MenuStrip(juce::ValueTree &windowLayout_, juce::ThreadPool &threadPoo
     }
 
     findConnectionsButton.onClick = [this] {
-        std::vector<std::shared_ptr<ximu3::Connection>> existingConnections;
+        std::vector<std::shared_ptr<ximu3::Connection> > existingConnections;
         for (auto *const connectionPanel: connectionPanelContainer.getConnectionPanels()) {
             existingConnections.push_back(connectionPanel->getConnection());
         }
@@ -524,7 +524,7 @@ juce::PopupMenu MenuStrip::getToolsMenu() {
         DialogQueue::getSingleton().pushFront(std::make_unique<RemoteProcessDialog>(BinaryData::bias_svg, "Calibrating Bias", connectionPanelContainer.getConnectionPanels(), threadPool, "bias", std::nullopt, false, true));
     });
     menu.addItem("Hard-Iron Calibration", connectionPanelContainer.getConnectionPanels().size() > 0, false, [&] {
-        DialogQueue::getSingleton().pushFront(std::make_unique<RemoteProcessDialog>(BinaryData::magnet_svg, "Calibrating Hard-Iron Offset", connectionPanelContainer.getConnectionPanels(), threadPool, "hard_iron", 60, false, true));
+        DialogQueue::getSingleton().pushFront(std::make_unique<RemoteProcessDialog>(BinaryData::magnet_svg, "Calibrating Hard-Iron Offset", connectionPanelContainer.getConnectionPanels(), threadPool, "hard_iron", 120, false, true));
     });
     menu.addItem("Update Firmware", [&] {
         if (connectionPanelContainer.getConnectionPanels().size() > 0) {
