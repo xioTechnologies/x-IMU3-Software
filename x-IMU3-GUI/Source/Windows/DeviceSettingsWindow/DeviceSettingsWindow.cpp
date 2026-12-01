@@ -260,6 +260,11 @@ void DeviceSettingsWindow::showInfo(const juce::String &text, const std::optiona
 void DeviceSettingsWindow::showSchema(std::unique_ptr<SettingsSchema::Group> group) {
     jassert(group != nullptr);
 
+    if (group->items.empty()) {
+        showInfo("No Settings");
+        return;
+    }
+
     const auto write = [this](SettingsSchema::Setting &setting, const std::string &command) {
         auto *const treeView = static_cast<TreeView *>(content.get());
         treeView->refresh();
