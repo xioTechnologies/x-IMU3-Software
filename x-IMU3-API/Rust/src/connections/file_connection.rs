@@ -70,6 +70,8 @@ impl GenericConnection for FileConnection {
                 }
             }
 
+            receiver.lock().unwrap().clear_buffer();
+
             while receiver.lock().unwrap().dispatcher.pending() {
                 std::thread::sleep(std::time::Duration::from_millis(1));
             }

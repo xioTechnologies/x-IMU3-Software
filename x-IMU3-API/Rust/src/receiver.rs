@@ -25,6 +25,10 @@ impl Receiver {
         }
     }
 
+    pub fn clear_buffer(&mut self) {
+        self.index = 0;
+    }
+
     pub fn receive_bytes(&mut self, bytes: &[u8]) {
         self.statistics.data_total += bytes.len() as u64;
 

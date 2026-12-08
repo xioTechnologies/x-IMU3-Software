@@ -83,6 +83,8 @@ impl GenericConnection for MuxConnection {
 
             connection.lock().unwrap().get_receiver().lock().unwrap().dispatcher.remove_closure(closure_id);
 
+            receiver.lock().unwrap().clear_buffer();
+
             status.store(ConnectionStatus::Disconnected as i32, Ordering::SeqCst);
             receiver.lock().unwrap().dispatcher.sender.send(DispatcherData::Status(ConnectionStatus::Disconnected)).ok();
         }));
