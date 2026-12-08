@@ -23,17 +23,21 @@ pub struct Connection {
 
 impl Connection {
     pub fn new(config: &ConnectionConfig) -> Self {
+        Self::from_internal(match config {
+            ConnectionConfig::UsbConnectionConfig(config) => Box::new(UsbConnection::new(config)),
+            ConnectionConfig::SerialConnectionConfig(config) => Box::new(SerialConnection::new(config)),
+            ConnectionConfig::TcpConnectionConfig(config) => Box::new(TcpConnection::new(config)),
+            ConnectionConfig::UdpConnectionConfig(config) => Box::new(UdpConnection::new(config)),
+            ConnectionConfig::BluetoothConnectionConfig(config) => Box::new(BluetoothConnection::new(config)),
+            ConnectionConfig::FileConnectionConfig(config) => Box::new(FileConnection::new(config)),
+            ConnectionConfig::MuxConnectionConfig(config) => Box::new(MuxConnection::new(config)),
+        })
+    }
+
+    pub(crate) fn from_internal(internal: Box<dyn GenericConnection + Send>) -> Self {
         let connection = Self {
             dropped: Arc::new(Mutex::new(false)),
-            internal: Arc::new(Mutex::new(match config {
-                ConnectionConfig::UsbConnectionConfig(config) => Box::new(UsbConnection::new(config)),
-                ConnectionConfig::SerialConnectionConfig(config) => Box::new(SerialConnection::new(config)),
-                ConnectionConfig::TcpConnectionConfig(config) => Box::new(TcpConnection::new(config)),
-                ConnectionConfig::UdpConnectionConfig(config) => Box::new(UdpConnection::new(config)),
-                ConnectionConfig::BluetoothConnectionConfig(config) => Box::new(BluetoothConnection::new(config)),
-                ConnectionConfig::FileConnectionConfig(config) => Box::new(FileConnection::new(config)),
-                ConnectionConfig::MuxConnectionConfig(config) => Box::new(MuxConnection::new(config)),
-            })),
+            internal: Arc::new(Mutex::new(internal)),
         };
 
         let dropped = connection.dropped.clone();

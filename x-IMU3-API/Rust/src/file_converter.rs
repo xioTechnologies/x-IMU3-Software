@@ -3,7 +3,6 @@ use crate::connection_config::*;
 use crate::connection_status::*;
 use crate::connections::*;
 use crate::data_logger::*;
-use std::any::Any;
 use std::fmt;
 use std::ops::Drop;
 use std::sync::{Arc, Mutex};
@@ -56,32 +55,26 @@ impl FileConverter {
             bytes_total: file_paths.iter().map(|file_path| std::fs::metadata(file_path).map(|metadata| metadata.len())).sum::<std::io::Result<u64>>()?,
         };
 
-        let connections: Vec<Connection> = file_paths
+        let mut file_connections: Vec<FileConnection> = file_paths
             .iter()
             .map(|&file_path| {
-                Connection::new(&ConnectionConfig::FileConnectionConfig(FileConnectionConfig {
+                FileConnection::new(&FileConnectionConfig {
                     file_path: file_path.to_owned(),
-                }))
+                })
             })
             .collect();
 
-        for connection in connections.iter() {
-            if let Some(file_connection) = (&mut **connection.internal.lock().unwrap() as &mut dyn Any).downcast_mut::<FileConnection>() {
-                file_connection.set_limit(Some(1024));
-            }
-        }
+        file_connections.iter_mut().for_each(|file_connection| file_connection.set_limit(Some(1024)));
 
-        connections.iter().try_for_each(|connection| connection.open())?;
+        file_connections.iter_mut().try_for_each(|file_connection| file_connection.open().recv().unwrap_or_else(|_| Err(std::io::ErrorKind::Other.into())))?;
 
-        while connections.iter().any(|connection| connection.get_status() != ConnectionStatus::Disconnected) {
+        while file_connections.iter().any(|file_connection| file_connection.get_status() != ConnectionStatus::Disconnected) {
             std::thread::sleep(std::time::Duration::from_millis(1));
         }
 
-        for connection in connections.iter() {
-            if let Some(file_connection) = (&mut **connection.internal.lock().unwrap() as &mut dyn Any).downcast_mut::<FileConnection>() {
-                file_connection.set_limit(None);
-            }
-        }
+        file_connections.iter_mut().for_each(|file_connection| file_connection.set_limit(None));
+
+        let connections: Vec<Connection> = file_connections.into_iter().map(|file_connection| Connection::from_internal(Box::new(file_connection))).collect();
 
         let data_logger = DataLogger::new(&destination, &name, connections.iter().collect())?;
 
