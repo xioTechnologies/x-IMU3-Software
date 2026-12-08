@@ -88,6 +88,8 @@ impl GenericConnection for TcpConnection {
                 }
             }
 
+            receiver.lock().unwrap().clear_buffer();
+
             status.store(ConnectionStatus::Disconnected as i32, Ordering::SeqCst);
             receiver.lock().unwrap().dispatcher.sender.send(DispatcherData::Status(ConnectionStatus::Disconnected)).ok();
         }));
