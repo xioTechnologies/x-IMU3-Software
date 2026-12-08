@@ -63,7 +63,22 @@ impl FileConverter {
             })
             .collect();
 
+        // Read each file until the first ping response is found so that the data logger can name directories
+        connections.iter().try_for_each(|connection| connection.open())?;
+
+        while connections.iter().any(|connection| connection.get_status() != ConnectionStatus::Disconnected) {
+            for connection in &connections {
+                if connection.get_ping_response().is_some() {
+                    connection.close();
+                }
+            }
+
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+
         let data_logger = DataLogger::new(&destination, &name, connections.iter().collect())?;
+
+        let offsets: Vec<u64> = connections.iter().map(|connection| connection.get_statistics().data_total).collect(); // exclude bytes read while scanning
 
         connections.iter().try_for_each(|connection| connection.open())?;
 
@@ -71,7 +86,7 @@ impl FileConverter {
 
         std::thread::spawn(move || {
             loop {
-                progress.bytes_processed = connections.iter().map(|connection| connection.get_statistics().data_total).sum();
+                progress.bytes_processed = connections.iter().zip(&offsets).map(|(connection, offset)| connection.get_statistics().data_total - offset).sum();
                 progress.percentage = 100.0 * ((progress.bytes_processed as f64) / (progress.bytes_total as f64)) as f32;
 
                 if connections.iter().all(|connection| connection.get_status() == ConnectionStatus::Disconnected) {
