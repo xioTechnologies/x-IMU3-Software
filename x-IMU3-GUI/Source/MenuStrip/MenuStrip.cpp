@@ -4,6 +4,7 @@
 #include "Dialogs/AboutDialog.h"
 #include "Dialogs/ApplicationSettingsDialog.h"
 #include "Dialogs/ConvertingFilesDialog.h"
+#include "Dialogs/DataLoggerSettingsDialog.h"
 #include "Dialogs/FindConnectionsDialog.h"
 #include "Dialogs/ManualConnectionDialog.h"
 #include "Dialogs/MessageDialog.h"
@@ -67,22 +68,18 @@ MenuStrip::MenuStrip(juce::ValueTree &windowLayout_, juce::ThreadPool &threadPoo
         });
     };
 
-    juce::File(dataLoggerSettings.destination).createDirectory();
-
     dataLoggerStartStopButton.onClick = [&] {
         if (isTimerRunning()) {
             dataLogger.reset();
             stopTimer();
             dataLoggerStartStopButton.setToggleState(false, juce::dontSendNotification);
-            dataLoggerSettings.destination.getChildFile(dataLoggerName).startAsProcess();
+            dataLoggerSettings.destination.getChildFile(dataLoggerSettings.name).startAsProcess();
             return;
         }
 
-        DialogQueue::getSingleton().pushFront(std::make_unique<DataLoggerSettingsDialog>(dataLoggerSettings), [this] {
+        DialogQueue::getSingleton().pushFront(std::make_unique<DataLoggerSettingsDialog>(), [this] {
             if (auto *dialog = dynamic_cast<DataLoggerSettingsDialog *>(DialogQueue::getSingleton().getActive())) {
                 dataLoggerSettings = dialog->getSettings();
-
-                dataLoggerName = dataLoggerSettings.name;
 
                 const auto startDataLogger = [&] {
                     std::vector<ximu3::Connection *> connections;
@@ -91,7 +88,7 @@ MenuStrip::MenuStrip(juce::ValueTree &windowLayout_, juce::ThreadPool &threadPoo
                     }
 
                     dataLogger = std::make_unique<ximu3::DataLogger>(juce::File::addTrailingSeparator(dataLoggerSettings.destination.getFullPathName()).toStdString(),
-                                                                     dataLoggerName.toStdString(),
+                                                                     dataLoggerSettings.name.toStdString(),
                                                                      connections);
 
                     if (const auto result = dataLogger->getResult(); result != ximu3::XIMU3_ResultOk) {
@@ -104,9 +101,9 @@ MenuStrip::MenuStrip(juce::ValueTree &windowLayout_, juce::ThreadPool &threadPoo
                     dataLoggerStartStopButton.setToggleState(true, juce::dontSendNotification);
                 };
 
-                const auto directory = juce::File(dataLoggerSettings.destination).getChildFile(dataLoggerName);
+                const auto directory = dataLoggerSettings.destination.getChildFile(dataLoggerSettings.name);
                 if (directory.exists()) {
-                    DialogQueue::getSingleton().pushFront(std::make_unique<ConfirmReplaceDialog>(dataLoggerName), [directory, startDataLogger] {
+                    DialogQueue::getSingleton().pushFront(std::make_unique<ConfirmReplaceDialog>(dataLoggerSettings.name), [directory, startDataLogger] {
                         directory.deleteRecursively();
                         startDataLogger();
                         return true;
@@ -642,9 +639,10 @@ void MenuStrip::setWindowLayout(juce::ValueTree windowLayout_) {
 
 void MenuStrip::timerCallback() {
     const auto timePassed = juce::Time::getCurrentTime() - dataLoggerStartTime;
-    if (dataLoggerSettings.getTime().has_value() && timePassed >= *dataLoggerSettings.getTime()) {
+    const auto time = juce::RelativeTime::seconds(dataLoggerSettings.seconds);
+    if (dataLoggerSettings.seconds != 0 && timePassed >= time) {
         dataLoggerStartStopButton.setToggleState(false, juce::sendNotificationSync);
-        dataLoggerTime.setTime(*dataLoggerSettings.getTime());
+        dataLoggerTime.setTime(time);
     } else {
         dataLoggerTime.setTime(timePassed);
     }

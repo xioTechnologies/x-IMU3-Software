@@ -11,7 +11,7 @@ StartSdCardLoggingDialog::StartSdCardLoggingDialog() : Dialog(BinaryData::sd_car
     value.onTextChange = [&] {
         validate();
     };
-    value.setText("Logged Data " + juce::Time::getCurrentTime().formatted("%Y-%m-%d %H-%M-%S"));
+    value.setText("Log " + juce::Time::getCurrentTime().formatted("%Y-%m-%d %H-%M-%S"));
 
     emptyValue.setEnabled(false);
 
