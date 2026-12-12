@@ -141,10 +141,11 @@ void statistics_callback(const XIMU3_Statistics statistics, void *context) {
 }
 
 void ping_callback(const XIMU3_PingResponse response, void *context) {
-    printf("%s, %s, %s\n",
-           response.interface,
+    printf("%s (%s %s, %s)\n",
            response.device_name,
-           response.serial_number);
+           response.model,
+           response.serial_number,
+           response.interface);
     // printf("%s\n", XIMU3_ping_response_to_string(response)); // alternative to above
 }
 

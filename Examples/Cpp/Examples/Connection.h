@@ -115,7 +115,7 @@ private:
     };
 
     std::function<void(ximu3::XIMU3_PingResponse response)> pingCallback = [](ximu3::XIMU3_PingResponse response) {
-        std::cout << response.interface << ", " << response.device_name << ", " << response.serial_number << std::endl;
+        std::cout << response.device_name << " (" << response.model << " " << response.serial_number << ", " << response.interface << ")" << std::endl;
         // std::cout << ximu3::XIMU3_ping_response_to_string(response) << std::endl; // alternative to above
     };
 

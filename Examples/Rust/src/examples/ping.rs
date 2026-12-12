@@ -44,7 +44,7 @@ pub fn run() {
 fn print_response(response: Option<PingResponse>) {
     match response {
         Some(response) => {
-            println!("{}, {}, {}, {}", response.interface, response.model, response.serial_number, response.device_name);
+            println!("{} ({} {}, {})", response.device_name, response.model, response.serial_number, response.interface);
             // println!("{response}"); // alternative to above
         }
         None => println!("No response"),

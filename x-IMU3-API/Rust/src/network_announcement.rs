@@ -75,10 +75,10 @@ impl fmt::Display for NetworkAnnouncementMessage {
     fn fmt(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
         write!(
             formatter,
-            "{}, {}, {}, {}, {}, {}, {}, {}%, {}%, {}",
+            "{} ({} {}, {}:{}, {}, {}), {}%, {}% ({})",
+            self.device_name,
             self.model,
             self.serial_number,
-            self.device_name,
             self.ip_address,
             self.tcp_port,
             self.udp_send,

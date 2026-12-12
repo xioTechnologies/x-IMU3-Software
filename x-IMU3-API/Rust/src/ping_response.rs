@@ -29,6 +29,6 @@ impl PingResponse {
 
 impl fmt::Display for PingResponse {
     fn fmt(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
-        write!(formatter, "{}, {}, {}, {}", self.interface, self.model, self.serial_number, self.device_name)
+        write!(formatter, "{} ({} {}, {})", self.device_name, self.model, self.serial_number, self.interface)
     }
 }
