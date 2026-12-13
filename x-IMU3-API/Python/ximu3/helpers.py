@@ -251,8 +251,7 @@ def _open(device: ximu3.Device, timeout: int) -> Connection:
 
         time.sleep(_LOOP_SLEEP)
 
-    if isinstance(device.connection_config, ximu3.UdpConnectionConfig):
-        ping(connection)
+    ping(connection)  # ping so that device information is immediately available
 
     return connection
 
@@ -597,7 +596,7 @@ def mux_connect(
     ximu3.Connection
         Open connection.
     """
-    return ximu3.Connection(mux_scanner(connection, 1, retries, timeout)[0].connection_config).open()
+    return _mux_open(mux_scanner(connection, 1, retries, timeout)[0])
 
 
 def mux_connect_list(
@@ -624,7 +623,7 @@ def mux_connect_list(
     list[ximu3.Connection]
         Open connections.
     """
-    return [ximu3.Connection(d.connection_config).open() for d in mux_scanner(connection, number_of_channels, retries, timeout)]
+    return [_mux_open(d) for d in mux_scanner(connection, number_of_channels, retries, timeout)]
 
 
 def mux_connect_dict(
@@ -653,7 +652,15 @@ def mux_connect_dict(
     dict[str, ximu3.Connection]
         Open connections, keyed by device name.
     """
-    return {d.device_name: ximu3.Connection(d.connection_config).open() for d in _unique(mux_scanner(connection, number_of_channels, retries, timeout))}
+    return {d.device_name: _mux_open(d) for d in _unique(mux_scanner(connection, number_of_channels, retries, timeout))}
+
+
+def _mux_open(device: ximu3.Device) -> ximu3.Connection:
+    connection = ximu3.Connection(device.connection_config).open()
+
+    ping(connection)  # ping so that device information is immediately available
+
+    return connection
 
 
 def backup(
