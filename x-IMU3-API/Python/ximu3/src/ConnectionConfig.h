@@ -624,9 +624,7 @@ typedef struct {
 PyObject *mux_connection_config_new(PyTypeObject *subtype, PyObject *args, PyObject *kwds);
 
 static void mux_connection_config_free(MuxConnectionConfig *self) {
-    Py_BEGIN_ALLOW_THREADS // avoid deadlock caused by PyGILState_Ensure in callbacks
-        XIMU3_mux_connection_config_free(self->wrapped);
-    Py_END_ALLOW_THREADS
+    XIMU3_mux_connection_config_free(self->wrapped);
     Py_TYPE(self)->tp_free(self);
 }
 

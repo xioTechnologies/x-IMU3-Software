@@ -34,7 +34,9 @@ static PyObject *keep_open_new(PyTypeObject *subtype, PyObject *args, PyObject *
 }
 
 static void keep_open_free(KeepOpen *self) {
-    XIMU3_keep_open_free(self->wrapped);
+    Py_BEGIN_ALLOW_THREADS // avoid deadlock caused by PyGILState_Ensure in callbacks
+        XIMU3_keep_open_free(self->wrapped);
+    Py_END_ALLOW_THREADS
     Py_TYPE(self)->tp_free(self);
 }
 

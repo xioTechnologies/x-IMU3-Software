@@ -75,9 +75,7 @@ static PyObject *file_converter_new(PyTypeObject *subtype, PyObject *args, PyObj
 }
 
 static void file_converter_free(FileConverter *self) {
-    Py_BEGIN_ALLOW_THREADS // avoid deadlock caused by PyGILState_Ensure in callbacks
-        XIMU3_file_converter_free(self->wrapped);
-    Py_END_ALLOW_THREADS
+    XIMU3_file_converter_free(self->wrapped);
     Py_TYPE(self)->tp_free(self);
 }
 
@@ -127,7 +125,11 @@ static PyObject *file_converter_convert(PyObject *null, PyObject *args, PyObject
         }
     }
 
-    const XIMU3_Result result = XIMU3_file_converter_convert(destination, name, file_paths, length);
+    XIMU3_Result result;
+
+    Py_BEGIN_ALLOW_THREADS // allow other Python threads to run during blocking call
+        result = XIMU3_file_converter_convert(destination, name, file_paths, length);
+    Py_END_ALLOW_THREADS
 
     if (result != XIMU3_ResultOk) {
         const char *const result_string = XIMU3_result_to_string(result);

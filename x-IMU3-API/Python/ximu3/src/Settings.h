@@ -13,7 +13,11 @@ static PyObject *settings_backup(PyObject *self, PyObject *args) {
         return NULL;
     }
 
-    const XIMU3_Result result = XIMU3_settings_backup(file_path, ((Connection *) connection)->wrapped);
+    XIMU3_Result result;
+
+    Py_BEGIN_ALLOW_THREADS // avoid deadlock caused by PyGILState_Ensure in callbacks
+        result = XIMU3_settings_backup(file_path, ((Connection *) connection)->wrapped);
+    Py_END_ALLOW_THREADS
 
     if (result != XIMU3_ResultOk) {
         const char *const result_string = XIMU3_result_to_string(result);
@@ -33,7 +37,11 @@ static PyObject *settings_restore(PyObject *self, PyObject *args) {
         return NULL;
     }
 
-    const XIMU3_Result result = XIMU3_settings_restore(file_path, ((Connection *) connection)->wrapped);
+    XIMU3_Result result;
+
+    Py_BEGIN_ALLOW_THREADS // avoid deadlock caused by PyGILState_Ensure in callbacks
+        result = XIMU3_settings_restore(file_path, ((Connection *) connection)->wrapped);
+    Py_END_ALLOW_THREADS
 
     if (result != XIMU3_ResultOk) {
         const char *const result_string = XIMU3_result_to_string(result);
