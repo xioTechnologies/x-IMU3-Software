@@ -6,22 +6,16 @@
 
 class ConvertingFilesDialog : public Dialog, private juce::Timer {
 public:
-    ConvertingFilesDialog(const juce::Array<juce::File> &files, const juce::File &destination_, const juce::String &name_);
+    ConvertingFilesDialog(std::unique_ptr<ximu3::FileConverter> fileConverter_, std::function<void(bool failed)> completeCallback_);
 
     void resized() override;
 
-    ximu3::XIMU3_Result getResult();
-
 private:
-    const juce::File destination;
-    const juce::String name;
-
     double progressBarValue = 0.0;
     juce::ProgressBar progressBar{progressBarValue};
 
-    ximu3::FileConverter fileConverter;
-
-    void progressCallback(ximu3::XIMU3_FileConverterProgress);
+    std::unique_ptr<ximu3::FileConverter> fileConverter;
+    std::function<void(bool failed)> completeCallback;
 
     void timerCallback() override;
 

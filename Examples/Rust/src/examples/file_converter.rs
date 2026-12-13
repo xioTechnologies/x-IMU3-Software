@@ -15,16 +15,24 @@ pub fn run() {
     // Non-blocking
     let name_non_blocking = "x-IMU3 File Converter Example Non-Blocking";
 
-    let closure = Box::new(|progress: FileConverterProgress| {
+    let file_converter = match FileConverter::new(destination, name_non_blocking, file_paths) {
+        Ok(file_converter) => file_converter,
+        Err(error) => {
+            println!("File converter failed: {error}");
+            return;
+        }
+    };
+
+    loop {
+        let progress = file_converter.get_progress();
+
         println!("{}, {:.1}%, {} of {} bytes", progress.status, progress.percentage, progress.bytes_processed, progress.bytes_total);
         // println!("{progress}"); // alternative to above
-    });
 
-    let file_converter = FileConverter::new(destination, name_non_blocking, file_paths, closure);
+        if progress.status != FileConverterStatus::InProgress {
+            break;
+        }
 
-    if let Err(error) = file_converter {
-        println!("File converter failed: {error}");
+        std::thread::sleep(std::time::Duration::from_secs(1));
     }
-
-    std::thread::sleep(std::time::Duration::from_secs(60));
 }
