@@ -43,6 +43,10 @@ void ConvertingFilesDialog::progressCallback(ximu3::XIMU3_FileConverterProgress 
             case ximu3::XIMU3_FileConverterStatusComplete:
                 startTimer(1000);
                 break;
+            case ximu3::XIMU3_FileConverterStatusFailed:
+                DialogQueue::getSingleton().pushFront(std::make_unique<ErrorDialog>("File converter failed"));
+                DialogQueue::getSingleton().pop();
+                break;
         }
     });
 }

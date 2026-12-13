@@ -11,6 +11,7 @@ use std::sync::{Arc, Mutex};
 pub enum FileConverterStatus {
     InProgress,
     Complete,
+    Failed,
 }
 
 impl fmt::Display for FileConverterStatus {
@@ -18,6 +19,7 @@ impl fmt::Display for FileConverterStatus {
         match *self {
             Self::InProgress => write!(formatter, "In progress"),
             Self::Complete => write!(formatter, "Complete"),
+            Self::Failed => write!(formatter, "Failed"),
         }
     }
 }
@@ -43,6 +45,12 @@ pub struct FileConverter {
 
 impl FileConverter {
     pub fn new(destination: &str, name: &str, file_paths: Vec<&str>, closure: Box<dyn Fn(FileConverterProgress) + Send>) -> std::io::Result<Self> {
+        let lengths = file_paths.iter().map(|file_path| std::fs::metadata(file_path).map(|metadata| metadata.len())).collect::<std::io::Result<Vec<_>>>()?;
+
+        if lengths.contains(&0) {
+            return Err(std::io::ErrorKind::InvalidInput.into());
+        }
+
         let file_converter = Self {
             dropped: Arc::new(Mutex::new(false)),
         };
@@ -51,7 +59,7 @@ impl FileConverter {
             status: FileConverterStatus::InProgress,
             percentage: 0.0,
             bytes_processed: 0,
-            bytes_total: file_paths.iter().map(|file_path| std::fs::metadata(file_path).map(|metadata| metadata.len())).sum::<std::io::Result<u64>>()?,
+            bytes_total: lengths.iter().sum(),
         };
 
         let connections: Vec<Connection> = file_paths
@@ -71,10 +79,12 @@ impl FileConverter {
 
         std::thread::spawn(move || {
             loop {
+                let complete = connections.iter().all(|connection| connection.get_status() == ConnectionStatus::Disconnected);
+
                 progress.bytes_processed = connections.iter().map(|connection| connection.get_statistics().data_total).sum();
                 progress.percentage = 100.0 * ((progress.bytes_processed as f64) / (progress.bytes_total as f64)) as f32;
 
-                if connections.iter().all(|connection| connection.get_status() == ConnectionStatus::Disconnected) {
+                if complete {
                     break;
                 }
 
@@ -92,7 +102,11 @@ impl FileConverter {
 
             drop(data_logger);
 
-            progress.status = FileConverterStatus::Complete;
+            progress.status = if progress.bytes_processed == progress.bytes_total {
+                FileConverterStatus::Complete
+            } else {
+                FileConverterStatus::Failed
+            };
 
             if let Ok(dropped) = dropped.lock() {
                 if *dropped {
@@ -119,6 +133,7 @@ impl FileConverter {
                 match progress.status {
                     FileConverterStatus::InProgress => continue,
                     FileConverterStatus::Complete => return Ok(()),
+                    FileConverterStatus::Failed => return Err(std::io::ErrorKind::Other.into()),
                 }
             }
         }
