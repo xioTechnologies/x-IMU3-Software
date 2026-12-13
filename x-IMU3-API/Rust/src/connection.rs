@@ -408,6 +408,11 @@ impl Connection {
     pub fn remove_closure(&self, id: u64) {
         self.internal.lock().unwrap().get_receiver().lock().unwrap().dispatcher.remove_closure(id);
     }
+
+    pub fn flush(&self) {
+        let receiver = self.internal.lock().unwrap().get_receiver().lock().unwrap().dispatcher.flush();
+        receiver.recv().ok();
+    }
 }
 
 impl Drop for Connection {
