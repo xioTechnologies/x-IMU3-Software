@@ -71,6 +71,12 @@ impl Receiver {
             self.dispatcher.sender.send(DispatcherData::Ping(ping_response)).ok();
         }
 
+        if response.key == b"time" {
+            if let Some(time_response) = serde_json::from_slice::<String>(&response.value).ok().and_then(|time| chrono::NaiveDateTime::parse_from_str(&time, "%Y-%m-%d %H:%M:%S").ok()) {
+                self.dispatcher.sender.send(DispatcherData::Time(time_response)).ok();
+            }
+        }
+
         self.dispatcher.sender.send(DispatcherData::Command(response)).ok();
         Ok(())
     }

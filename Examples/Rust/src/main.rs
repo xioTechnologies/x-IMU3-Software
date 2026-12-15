@@ -11,40 +11,42 @@ fn main() {
     println!("B. data_logger.rs");
     println!("C. file_connection.rs");
     println!("D. file_converter.rs");
-    println!("E. get_port_names.rs");
-    println!("F. keep_open.rs");
-    println!("G. mux_connection.rs");
-    println!("H. mux_scanner.rs");
-    println!("I. network_announcement.rs");
-    println!("J. open_async.rs");
-    println!("K. ping.rs");
-    println!("L. port_scanner.rs");
-    println!("M. send_commands.rs");
-    println!("N. serial_connection.rs");
-    println!("O. settings.rs");
-    println!("P. tcp_connection.rs");
-    println!("Q. udp_connection.rs");
-    println!("R. usb_connection.rs");
+    println!("E. file_processing.rs");
+    println!("F. get_port_names.rs");
+    println!("G. keep_open.rs");
+    println!("H. mux_connection.rs");
+    println!("I. mux_scanner.rs");
+    println!("J. network_announcement.rs");
+    println!("K. open_async.rs");
+    println!("L. ping.rs");
+    println!("M. port_scanner.rs");
+    println!("N. send_commands.rs");
+    println!("O. serial_connection.rs");
+    println!("P. settings.rs");
+    println!("Q. tcp_connection.rs");
+    println!("R. udp_connection.rs");
+    println!("S. usb_connection.rs");
 
     match helpers::get_key() {
         'A' => bluetooth_connection::run(),
         'B' => data_logger::run(),
         'C' => file_connection::run(),
         'D' => file_converter::run(),
-        'E' => get_port_names::run(),
-        'F' => keep_open::run(),
-        'G' => mux_connection::run(),
-        'H' => mux_scanner::run(),
-        'I' => network_announcement::run(),
-        'J' => open_async::run(),
-        'K' => ping::run(),
-        'L' => port_scanner::run(),
-        'M' => send_commands::run(),
-        'N' => serial_connection::run(),
-        'O' => settings::run(),
-        'P' => tcp_connection::run(),
-        'Q' => udp_connection::run(),
-        'R' => usb_connection::run(),
+        'E' => file_processing::run(),
+        'F' => get_port_names::run(),
+        'G' => keep_open::run(),
+        'H' => mux_connection::run(),
+        'I' => mux_scanner::run(),
+        'J' => network_announcement::run(),
+        'K' => open_async::run(),
+        'L' => ping::run(),
+        'M' => port_scanner::run(),
+        'N' => send_commands::run(),
+        'O' => serial_connection::run(),
+        'P' => settings::run(),
+        'Q' => tcp_connection::run(),
+        'R' => udp_connection::run(),
+        'S' => usb_connection::run(),
         _ => {}
     }
 }
