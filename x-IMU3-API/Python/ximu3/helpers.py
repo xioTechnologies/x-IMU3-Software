@@ -270,20 +270,28 @@ def _unique(devices: list[ximu3.Device]) -> list[ximu3.Device]:
     return devices
 
 
-def ping(connection: ximu3.Connection) -> ximu3.PingResponse:
+def ping(
+    connection: ximu3.Connection,
+    retries: int = ximu3.DEFAULT_RETRIES,
+    timeout: int = ximu3.DEFAULT_TIMEOUT,
+) -> ximu3.PingResponse:
     """Ping a device.
 
     Parameters
     ----------
     connection
         Connection to the device.
+    retries
+        Number of retries.
+    timeout
+        Timeout (ms) of each attempt.
 
     Returns
     -------
     ximu3.PingResponse
         Ping response.
     """
-    response = connection.ping()
+    response = connection.ping(retries, timeout)
 
     if not response:
         raise RuntimeError(f"No ping response for {connection.get_config()}")
