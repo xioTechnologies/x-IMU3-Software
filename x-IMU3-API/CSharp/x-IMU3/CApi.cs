@@ -104,6 +104,7 @@ namespace Ximu3
         {
             XIMU3_FileConverterStatusInProgress,
             XIMU3_FileConverterStatusComplete,
+            XIMU3_FileConverterStatusFailed,
         }
 
         public enum XIMU3_PortType

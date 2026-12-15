@@ -123,6 +123,7 @@ typedef enum XIMU3_FileConverterStatus
 {
     XIMU3_FileConverterStatusInProgress,
     XIMU3_FileConverterStatusComplete,
+    XIMU3_FileConverterStatusFailed,
 } XIMU3_FileConverterStatus;
 
 typedef enum XIMU3_PortType

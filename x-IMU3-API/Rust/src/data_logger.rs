@@ -16,6 +16,10 @@ pub struct DataLogger {
 
 impl DataLogger {
     pub fn new(destination: &str, name: &str, connections: Vec<&Connection>) -> std::io::Result<Self> {
+        if connections.is_empty() {
+            return Err(std::io::ErrorKind::InvalidInput.into());
+        }
+
         // Create root directory
         Path::new(destination).read_dir()?;
 
