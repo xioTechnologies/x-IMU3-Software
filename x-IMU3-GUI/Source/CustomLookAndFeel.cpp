@@ -215,9 +215,16 @@ void CustomLookAndFeel::drawPopupMenuItem(juce::Graphics &g, const juce::Rectang
         auto iconArea = r.removeFromLeft(juce::roundToInt(maxFontHeight)).toFloat();
 
         if (icon != nullptr) {
-            iconArea = icon->getDrawableBounds();
-            icon->drawWithin(g, iconArea, juce::RectanglePlacement::centred | juce::RectanglePlacement::onlyReduceInSize, 1.0f);
-            r.removeFromLeft(juce::roundToInt(maxFontHeight * 0.5f));
+            if (dynamic_cast<const juce::DrawableRectangle *>(icon) != nullptr) {
+                // Adjustment: Draw colour tags at their own bounds
+                icon->drawWithin(g, icon->getDrawableBounds(), juce::RectanglePlacement::centred | juce::RectanglePlacement::onlyReduceInSize, 1.0f);
+            } else {
+                // Adjustment: Centre icons in the space between highlight edge and text
+                const auto left = (float) area.reduced(1).getX();
+                icon->drawWithin(g, iconArea.withLeft(left).withRight((float) r.getX()).reduced(4.0f, 2.0f), juce::RectanglePlacement::centred | juce::RectanglePlacement::onlyReduceInSize, 1.0f);
+            }
+
+            // Adjustment: Remove extra space so that text is aligned for items with and without icons
         } else if (isTicked) {
             // Adjustment: Move to left
             iconArea.translate(-(maxFontHeight / 5), 0);

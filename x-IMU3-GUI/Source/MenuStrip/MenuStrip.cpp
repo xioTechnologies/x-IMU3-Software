@@ -344,16 +344,10 @@ juce::PopupMenu MenuStrip::getConnectionLayoutMenu() {
     juce::PopupMenu menu;
 
     const auto addItem = [&](const ConnectionPanelContainer::Layout layout, const juce::String &text) {
-        int _, height;
-        getLookAndFeel().getIdealPopupMenuItemSize({}, false, {}, _, height);
-
-        auto image = juce::Drawable::createFromSVGString(layoutIcons.at(layout));
-        image->setDrawableTransformToFit(juce::Rectangle<float>(0.0f, 0.0f, 30.0f, (float) height).reduced(0.0f, 3.0f), juce::RectanglePlacement::centred);
-
         menu.addItem(juce::PopupMenu::Item{text}.setAction([&, layout] {
             connectionPanelContainer.setLayout(layout);
             connectionLayoutButton.setIcon(layoutIcons.at(layout), {});
-        }).setImage(std::move(image)));
+        }).setImage(juce::Drawable::createFromSVGString(layoutIcons.at(layout))));
     };
     addItem(ConnectionPanelContainer::Layout::rows, "Rows");
     addItem(ConnectionPanelContainer::Layout::columns, "Columns");
@@ -381,12 +375,12 @@ juce::PopupMenu MenuStrip::getWindowMenu() {
     arrangeMenu.addItem("Default Layout", [&] {
         setWindowLayout({});
     });
-    arrangeMenu.addItem("Tile Horizontally", [&, tile] {
+    arrangeMenu.addItem(juce::PopupMenu::Item{"Tile Horizontally"}.setAction([&, tile] {
         tile(true);
-    });
-    arrangeMenu.addItem("Tile Vertically", [&, tile] {
+    }).setImage(juce::Drawable::createFromSVGString(layoutIcons.at(ConnectionPanelContainer::Layout::rows))));
+    arrangeMenu.addItem(juce::PopupMenu::Item{"Tile Vertically"}.setAction([&, tile] {
         tile(false);
-    });
+    }).setImage(juce::Drawable::createFromSVGString(layoutIcons.at(ConnectionPanelContainer::Layout::columns))));
     arrangeMenu.addItem("Save As...", [this] {
         DialogQueue::getSingleton().pushFront(std::make_unique<SaveWindowLayoutDialog>(), [this] {
             if (auto *dialog = dynamic_cast<SaveWindowLayoutDialog *>(DialogQueue::getSingleton().getActive())) {
@@ -540,12 +534,12 @@ juce::PopupMenu MenuStrip::getToolsMenu() {
             return true;
         });
     });
-    menu.addItem("Bias Calibration", connectionPanelContainer.getConnectionPanels().size() > 0, false, [&] {
+    menu.addItem(juce::PopupMenu::Item{"Bias Calibration"}.setEnabled(connectionPanelContainer.getConnectionPanels().size() > 0).setAction([&] {
         DialogQueue::getSingleton().pushFront(std::make_unique<RemoteProcessDialog>(BinaryData::bias_svg, "Calibrating Bias", connectionPanelContainer.getConnectionPanels(), threadPool, "bias", std::nullopt, false, true));
-    });
-    menu.addItem("Hard-Iron Calibration", connectionPanelContainer.getConnectionPanels().size() > 0, false, [&] {
+    }).setImage(juce::Drawable::createFromSVGString(BinaryData::bias_svg)));
+    menu.addItem(juce::PopupMenu::Item{"Hard-Iron Calibration"}.setEnabled(connectionPanelContainer.getConnectionPanels().size() > 0).setAction([&] {
         DialogQueue::getSingleton().pushFront(std::make_unique<RemoteProcessDialog>(BinaryData::magnet_svg, "Calibrating Hard-Iron Offset", connectionPanelContainer.getConnectionPanels(), threadPool, "hard_iron", 120, false, true));
-    });
+    }).setImage(juce::Drawable::createFromSVGString(BinaryData::magnet_svg)));
     menu.addItem("Update Firmware", [&] {
         if (connectionPanelContainer.getConnectionPanels().size() > 0) {
             DialogQueue::getSingleton().pushFront(std::make_unique<ConfirmDialog>("All connections must be closed before updating the firmware. Do you want to continue?"), [&] {
