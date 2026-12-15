@@ -76,12 +76,8 @@ impl GenericConnection for UdpConnection {
 
             while close_receiver.try_recv().is_err() {
                 match socket.recv_from(&mut buffer) {
-                    Ok((number_of_bytes, _)) => {
-                        receiver.lock().unwrap().receive_bytes(&buffer[..number_of_bytes]);
-                    }
-                    Err(_) => {
-                        std::thread::sleep(std::time::Duration::from_millis(1));
-                    }
+                    Ok((number_of_bytes, _)) => receiver.lock().unwrap().receive_bytes(&buffer[..number_of_bytes]),
+                    Err(_) => std::thread::sleep(std::time::Duration::from_millis(1)),
                 }
 
                 while let Ok(data) = write_receiver.try_recv() {
