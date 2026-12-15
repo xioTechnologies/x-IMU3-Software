@@ -28,7 +28,13 @@ static PyObject *mux_scanner_new(PyTypeObject *subtype, PyObject *args, PyObject
         return NULL;
     }
 
-    self->wrapped = XIMU3_mux_scanner_new(((Connection *) connection)->wrapped);
+    XIMU3_MuxScanner *mux_scanner;
+
+    Py_BEGIN_ALLOW_THREADS // avoid deadlock caused by PyGILState_Ensure in callbacks
+        mux_scanner = XIMU3_mux_scanner_new(((Connection *) connection)->wrapped);
+    Py_END_ALLOW_THREADS
+
+    self->wrapped = mux_scanner;
     return (PyObject *) self;
 }
 
@@ -93,7 +99,11 @@ static PyObject *mux_scanner_scan(PyObject *null, PyObject *args, PyObject *kwds
         return NULL;
     }
 
-    const XIMU3_Devices devices = XIMU3_mux_scanner_scan(((Connection *) connection)->wrapped, number_of_channels, retries, timeout);
+    XIMU3_Devices devices;
+
+    Py_BEGIN_ALLOW_THREADS // avoid deadlock caused by PyGILState_Ensure in callbacks
+        devices = XIMU3_mux_scanner_scan(((Connection *) connection)->wrapped, number_of_channels, retries, timeout);
+    Py_END_ALLOW_THREADS
 
     return devices_to_list_and_free(devices);
 }

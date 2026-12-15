@@ -70,7 +70,11 @@ static PyObject *port_scanner_get_devices(PortScanner *self, PyObject *args) {
 }
 
 static PyObject *port_scanner_scan(PyObject *null, PyObject *args) {
-    const XIMU3_Devices devices = XIMU3_port_scanner_scan();
+    XIMU3_Devices devices;
+
+    Py_BEGIN_ALLOW_THREADS // allow other Python threads to run during blocking call
+        devices = XIMU3_port_scanner_scan();
+    Py_END_ALLOW_THREADS
 
     return devices_to_list_and_free(devices);
 }
@@ -88,7 +92,11 @@ static PyObject *port_scanner_scan_filter(PyObject *null, PyObject *arg) {
         return NULL;
     }
 
-    const XIMU3_Devices devices = XIMU3_port_scanner_scan_filter(port_type);
+    XIMU3_Devices devices;
+
+    Py_BEGIN_ALLOW_THREADS // allow other Python threads to run during blocking call
+        devices = XIMU3_port_scanner_scan_filter(port_type);
+    Py_END_ALLOW_THREADS
 
     return devices_to_list_and_free(devices);
 }

@@ -71,7 +71,11 @@ static void connection_free(Connection *self) {
 }
 
 static PyObject *connection_open(Connection *self, PyObject *args) {
-    const XIMU3_Result result = XIMU3_connection_open(self->wrapped);
+    XIMU3_Result result;
+
+    Py_BEGIN_ALLOW_THREADS // allow other Python threads to run during blocking call
+        result = XIMU3_connection_open(self->wrapped);
+    Py_END_ALLOW_THREADS
 
     if (result != XIMU3_ResultOk) {
         const char *const config = XIMU3_connection_get_config_string(self->wrapped);

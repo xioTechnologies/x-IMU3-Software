@@ -52,7 +52,11 @@ static PyObject *data_logger_new(PyTypeObject *subtype, PyObject *args, PyObject
         connections[index] = ((Connection *) connection)->wrapped;
     }
 
-    XIMU3_DataLogger *const data_logger = XIMU3_data_logger_new(destination, name, connections, length);
+    XIMU3_DataLogger *data_logger;
+
+    Py_BEGIN_ALLOW_THREADS // avoid deadlock caused by PyGILState_Ensure in callbacks
+        data_logger = XIMU3_data_logger_new(destination, name, connections, length);
+    Py_END_ALLOW_THREADS
 
     const XIMU3_Result result = XIMU3_data_logger_get_result(data_logger);
 
@@ -126,7 +130,11 @@ static PyObject *data_logger_log(PyObject *null, PyObject *args, PyObject *kwds)
         connections[index] = ((Connection *) connection)->wrapped;
     }
 
-    const XIMU3_Result result = XIMU3_data_logger_log(destination, name, connections, length, (uint32_t) seconds);
+    XIMU3_Result result;
+
+    Py_BEGIN_ALLOW_THREADS // avoid deadlock caused by PyGILState_Ensure in callbacks
+        result = XIMU3_data_logger_log(destination, name, connections, length, (uint32_t) seconds);
+    Py_END_ALLOW_THREADS
 
     if (result != XIMU3_ResultOk) {
         const char *const result_string = XIMU3_result_to_string(result);

@@ -83,7 +83,11 @@ static PyObject *network_announcement_get_messages(NetworkAnnouncement *self, Py
 }
 
 static PyObject *network_announcement_get_messages_after_short_delay(NetworkAnnouncement *self, PyObject *args) {
-    const XIMU3_NetworkAnnouncementMessages messages = XIMU3_network_announcement_get_messages_after_short_delay(self->wrapped);
+    XIMU3_NetworkAnnouncementMessages messages;
+
+    Py_BEGIN_ALLOW_THREADS // allow other Python threads to run during blocking call
+        messages = XIMU3_network_announcement_get_messages_after_short_delay(self->wrapped);
+    Py_END_ALLOW_THREADS
 
     return network_announcement_messages_to_list_and_free(messages);
 }
