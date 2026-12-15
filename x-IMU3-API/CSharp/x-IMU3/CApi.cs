@@ -519,9 +519,6 @@ namespace Ximu3
         public delegate void XIMU3_CallbackErrorMessage(XIMU3_ErrorMessage data, IntPtr context);
 
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-        public delegate void XIMU3_CallbackFileConverterProgress(XIMU3_FileConverterProgress data, IntPtr context);
-
-        [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
         public delegate void XIMU3_CallbackDevices(XIMU3_Devices data, IntPtr context);
 
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
@@ -891,13 +888,16 @@ namespace Ximu3
         public static extern IntPtr XIMU3_file_converter_progress_to_string(XIMU3_FileConverterProgress progress);
 
         [DllImport("ximu3", CallingConvention = CallingConvention.Cdecl)]
-        public static extern IntPtr XIMU3_file_converter_new(IntPtr destination, IntPtr name, IntPtr file_paths, UInt32 length, XIMU3_CallbackFileConverterProgress callback, IntPtr context);
+        public static extern IntPtr XIMU3_file_converter_new(IntPtr destination, IntPtr name, IntPtr file_paths, UInt32 length);
 
         [DllImport("ximu3", CallingConvention = CallingConvention.Cdecl)]
         public static extern void XIMU3_file_converter_free(IntPtr file_converter);
 
         [DllImport("ximu3", CallingConvention = CallingConvention.Cdecl)]
         public static extern XIMU3_Result XIMU3_file_converter_get_result(IntPtr file_converter);
+
+        [DllImport("ximu3", CallingConvention = CallingConvention.Cdecl)]
+        public static extern XIMU3_FileConverterProgress XIMU3_file_converter_get_progress(IntPtr file_converter);
 
         [DllImport("ximu3", CallingConvention = CallingConvention.Cdecl)]
         public static extern XIMU3_Result XIMU3_file_converter_convert(IntPtr destination, IntPtr name, IntPtr file_paths, UInt32 length);

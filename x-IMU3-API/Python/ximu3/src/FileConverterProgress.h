@@ -64,39 +64,4 @@ static PyObject *file_converter_progress_from(const XIMU3_FileConverterProgress 
     return (PyObject *) self;
 }
 
-static void file_converter_progress_callback(XIMU3_FileConverterProgress data, void *context) {
-    PyObject *object = NULL;
-    PyObject *tuple = NULL;
-    PyObject *result = NULL;
-
-    const PyGILState_STATE state = PyGILState_Ensure();
-
-    object = file_converter_progress_from(&data);
-
-    if (object == NULL) {
-        PyErr_Print();
-        goto cleanup;
-    }
-
-    tuple = PyTuple_Pack(1, object);
-
-    if (tuple == NULL) {
-        PyErr_Print();
-        goto cleanup;
-    }
-
-    result = PyObject_CallObject((PyObject *) context, tuple);
-
-    if (result == NULL) {
-        PyErr_Print();
-    }
-
-cleanup:
-    Py_XDECREF(object);
-    Py_XDECREF(tuple);
-    Py_XDECREF(result);
-
-    PyGILState_Release(state);
-}
-
 #endif

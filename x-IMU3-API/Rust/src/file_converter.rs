@@ -41,10 +41,11 @@ impl fmt::Display for FileConverterProgress {
 
 pub struct FileConverter {
     dropped: Arc<Mutex<bool>>,
+    progress: Arc<Mutex<FileConverterProgress>>,
 }
 
 impl FileConverter {
-    pub fn new(destination: &str, name: &str, file_paths: Vec<&str>, closure: Box<dyn Fn(FileConverterProgress) + Send>) -> std::io::Result<Self> {
+    pub fn new(destination: &str, name: &str, file_paths: Vec<&str>) -> std::io::Result<Self> {
         let lengths = file_paths.iter().map(|file_path| std::fs::metadata(file_path).map(|metadata| metadata.len())).collect::<std::io::Result<Vec<_>>>()?;
 
         if lengths.contains(&0) {
@@ -53,13 +54,12 @@ impl FileConverter {
 
         let file_converter = Self {
             dropped: Arc::new(Mutex::new(false)),
-        };
-
-        let mut progress = FileConverterProgress {
-            status: FileConverterStatus::InProgress,
-            percentage: 0.0,
-            bytes_processed: 0,
-            bytes_total: lengths.iter().sum(),
+            progress: Arc::new(Mutex::new(FileConverterProgress {
+                status: FileConverterStatus::InProgress,
+                percentage: 0.0,
+                bytes_processed: 0,
+                bytes_total: lengths.iter().sum(),
+            })),
         };
 
         let connections: Vec<Connection> = file_paths
@@ -76,65 +76,56 @@ impl FileConverter {
         connections.iter().try_for_each(|connection| connection.open())?;
 
         let dropped = file_converter.dropped.clone();
+        let progress = file_converter.progress.clone();
 
         std::thread::spawn(move || {
             loop {
                 let complete = connections.iter().all(|connection| connection.get_status() == ConnectionStatus::Disconnected);
 
-                progress.bytes_processed = connections.iter().map(|connection| connection.get_statistics().data_total).sum();
-                progress.percentage = 100.0 * ((progress.bytes_processed as f64) / (progress.bytes_total as f64)) as f32;
+                if let Ok(mut progress) = progress.lock() {
+                    progress.bytes_processed = connections.iter().map(|connection| connection.get_statistics().data_total).sum();
+                    progress.percentage = 100.0 * ((progress.bytes_processed as f64) / (progress.bytes_total as f64)) as f32;
+                }
 
                 if complete {
                     break;
                 }
 
-                if let Ok(dropped) = dropped.lock() {
-                    if *dropped {
-                        return;
-                    }
-                    closure(progress.clone());
+                if *dropped.lock().unwrap() {
+                    return;
                 }
 
-                std::thread::sleep(std::time::Duration::from_millis(100));
+                std::thread::sleep(std::time::Duration::from_millis(1));
             }
 
             connections.iter().for_each(Connection::flush);
 
             drop(data_logger);
 
+            let mut progress = progress.lock().unwrap();
+
             progress.status = if progress.bytes_processed == progress.bytes_total {
                 FileConverterStatus::Complete
             } else {
                 FileConverterStatus::Failed
             };
-
-            if let Ok(dropped) = dropped.lock() {
-                if *dropped {
-                    return;
-                }
-                closure(progress.clone());
-            }
         });
 
         Ok(file_converter)
     }
 
+    pub fn get_progress(&self) -> FileConverterProgress {
+        self.progress.lock().unwrap().clone()
+    }
+
     pub fn convert(destination: &str, name: &str, file_paths: Vec<&str>) -> std::io::Result<()> {
-        let (sender, receiver) = crossbeam::channel::unbounded();
-
-        let closure = Box::new(move |progress| {
-            sender.send(progress).ok();
-        });
-
-        let _file_converter = Self::new(destination, name, file_paths, closure)?;
+        let file_converter = Self::new(destination, name, file_paths)?;
 
         loop {
-            if let Ok(progress) = receiver.recv() {
-                match progress.status {
-                    FileConverterStatus::InProgress => continue,
-                    FileConverterStatus::Complete => return Ok(()),
-                    FileConverterStatus::Failed => return Err(std::io::ErrorKind::Other.into()),
-                }
+            match file_converter.get_progress().status {
+                FileConverterStatus::InProgress => std::thread::sleep(std::time::Duration::from_millis(1)),
+                FileConverterStatus::Complete => return Ok(()),
+                FileConverterStatus::Failed => return Err(std::io::ErrorKind::Other.into()),
             }
         }
     }

@@ -447,8 +447,6 @@ typedef struct XIMU3_FileConverterProgress
     uint64_t bytes_total;
 } XIMU3_FileConverterProgress;
 
-typedef void (*XIMU3_CallbackFileConverterProgress)(struct XIMU3_FileConverterProgress data, void *context);
-
 typedef void (*XIMU3_CallbackDevices)(struct XIMU3_Devices data, void *context);
 
 typedef struct XIMU3_NetworkAnnouncementMessage
@@ -718,11 +716,13 @@ const char *XIMU3_file_converter_status_to_string(enum XIMU3_FileConverterStatus
 
 const char *XIMU3_file_converter_progress_to_string(struct XIMU3_FileConverterProgress progress);
 
-struct XIMU3_FileConverter *XIMU3_file_converter_new(const char *destination, const char *name, const char *const *file_paths, uint32_t length, XIMU3_CallbackFileConverterProgress callback, void *context);
+struct XIMU3_FileConverter *XIMU3_file_converter_new(const char *destination, const char *name, const char *const *file_paths, uint32_t length);
 
 void XIMU3_file_converter_free(struct XIMU3_FileConverter *file_converter);
 
 enum XIMU3_Result XIMU3_file_converter_get_result(struct XIMU3_FileConverter *file_converter);
+
+struct XIMU3_FileConverterProgress XIMU3_file_converter_get_progress(struct XIMU3_FileConverter *file_converter);
 
 enum XIMU3_Result XIMU3_file_converter_convert(const char *destination, const char *name, const char *const *file_paths, uint32_t length);
 

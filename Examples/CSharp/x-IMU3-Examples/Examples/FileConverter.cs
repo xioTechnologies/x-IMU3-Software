@@ -19,27 +19,35 @@ namespace Ximu3Examples
             // Non-blocking
             var nameNonBlocking = "x-IMU3 File Converter Example Non-Blocking";
 
-            using var fileConverter = new Ximu3.FileConverter(destination, nameNonBlocking, filePaths, Callback);
+            using var fileConverter = new Ximu3.FileConverter(destination, nameNonBlocking, filePaths);
 
             var resultNonBlocking = fileConverter.GetResult();
 
             if (resultNonBlocking != Ximu3.CApi.XIMU3_Result.XIMU3_ResultOk)
             {
                 Console.WriteLine("File converter failed: " + Ximu3.Helpers.ToString(Ximu3.CApi.XIMU3_result_to_string(resultNonBlocking)));
+                return;
             }
 
-            System.Threading.Thread.Sleep(60000);
-        }
+            while (true)
+            {
+                var progress = fileConverter.GetProgress();
 
-        private static void Callback(Ximu3.CApi.XIMU3_FileConverterProgress progress)
-        {
-            Console.WriteLine(
-                Ximu3.Helpers.ToString(Ximu3.CApi.XIMU3_file_converter_status_to_string(progress.status)) + ", " +
-                progress.percentage.ToString("0.0") + "%, " +
-                progress.bytes_processed + " of " +
-                progress.bytes_total + " bytes"
-            );
-            // Console.WriteLine(Ximu3.Helpers.ToString(Ximu3.CApi.XIMU3_file_converter_progress_to_string(progress))); // alternative to above
+                Console.WriteLine(
+                    Ximu3.Helpers.ToString(Ximu3.CApi.XIMU3_file_converter_status_to_string(progress.status)) + ", " +
+                    progress.percentage.ToString("0.0") + "%, " +
+                    progress.bytes_processed + " of " +
+                    progress.bytes_total + " bytes"
+                );
+                // Console.WriteLine(Ximu3.Helpers.ToString(Ximu3.CApi.XIMU3_file_converter_progress_to_string(progress))); // alternative to above
+
+                if (progress.status != Ximu3.CApi.XIMU3_FileConverterStatus.XIMU3_FileConverterStatusInProgress)
+                {
+                    break;
+                }
+
+                System.Threading.Thread.Sleep(1000);
+            }
         }
     }
 }

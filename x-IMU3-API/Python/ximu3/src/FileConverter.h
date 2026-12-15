@@ -14,17 +14,15 @@ static PyObject *file_converter_new(PyTypeObject *subtype, PyObject *args, PyObj
     const char *destination;
     const char *name;
     PyObject *file_paths_sequence;
-    PyObject *callback;
 
     static char *kwlist[] = {
         "destination",
         "name",
         "file_paths",
-        "callback",
         NULL, /* sentinel */
     };
 
-    if (PyArg_ParseTupleAndKeywords(args, kwds, "ssOO", kwlist, &destination, &name, &file_paths_sequence, &callback) == 0) {
+    if (PyArg_ParseTupleAndKeywords(args, kwds, "ssO", kwlist, &destination, &name, &file_paths_sequence) == 0) {
         return NULL;
     }
 
@@ -52,14 +50,7 @@ static PyObject *file_converter_new(PyTypeObject *subtype, PyObject *args, PyObj
         }
     }
 
-    if (PyCallable_Check(callback) == 0) {
-        PyErr_SetString(PyExc_TypeError, "'callback' must be callable");
-        return NULL;
-    }
-
-    Py_INCREF(callback); // TODO: this will never be destroyed (memory leak)
-
-    XIMU3_FileConverter *const file_converter = XIMU3_file_converter_new(destination, name, file_paths, length, file_converter_progress_callback, callback);
+    XIMU3_FileConverter *const file_converter = XIMU3_file_converter_new(destination, name, file_paths, length);
 
     const XIMU3_Result result = XIMU3_file_converter_get_result(file_converter);
 
@@ -88,6 +79,12 @@ static void file_converter_free(FileConverter *self) {
         XIMU3_file_converter_free(self->wrapped);
     Py_END_ALLOW_THREADS
     Py_TYPE(self)->tp_free(self);
+}
+
+static PyObject *file_converter_get_progress(FileConverter *self, PyObject *args) {
+    const XIMU3_FileConverterProgress progress = XIMU3_file_converter_get_progress(self->wrapped);
+
+    return file_converter_progress_from(&progress);
 }
 
 static PyObject *file_converter_convert(PyObject *null, PyObject *args, PyObject *kwds) {
@@ -143,6 +140,7 @@ static PyObject *file_converter_convert(PyObject *null, PyObject *args, PyObject
 }
 
 static PyMethodDef file_converter_methods[] = {
+    {"get_progress", (PyCFunction) file_converter_get_progress, METH_NOARGS, ""},
     {"convert", (PyCFunction) file_converter_convert, METH_VARARGS | METH_KEYWORDS | METH_STATIC, ""},
     {NULL} /* sentinel */
 };

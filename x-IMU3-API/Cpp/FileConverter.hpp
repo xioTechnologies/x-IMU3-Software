@@ -7,10 +7,9 @@
 namespace ximu3 {
     class FileConverter {
     public:
-        FileConverter(const std::string &destination, const std::string &name, const std::vector<std::string> &filePaths, std::function<void(XIMU3_FileConverterProgress)> callback_) {
+        FileConverter(const std::string &destination, const std::string &name, const std::vector<std::string> &filePaths) {
             const auto charPtrVector = Helpers::toCharPtrVector(filePaths);
-            callback = std::move(callback_);
-            wrapped = XIMU3_file_converter_new(destination.c_str(), name.c_str(), charPtrVector.data(), (uint32_t) charPtrVector.size(), Helpers::wrapCallable<XIMU3_FileConverterProgress>(callback), &callback);
+            wrapped = XIMU3_file_converter_new(destination.c_str(), name.c_str(), charPtrVector.data(), (uint32_t) charPtrVector.size());
         }
 
         ~FileConverter() {
@@ -21,6 +20,10 @@ namespace ximu3 {
             return XIMU3_file_converter_get_result(wrapped);
         }
 
+        XIMU3_FileConverterProgress getProgress() {
+            return XIMU3_file_converter_get_progress(wrapped);
+        }
+
         static XIMU3_Result convert(const std::string &destination, const std::string &name, const std::vector<std::string> &filePaths) {
             const auto charPtrVector = Helpers::toCharPtrVector(filePaths);
             return XIMU3_file_converter_convert(destination.c_str(), name.c_str(), charPtrVector.data(), (uint32_t) charPtrVector.size());
@@ -28,6 +31,5 @@ namespace ximu3 {
 
     private:
         XIMU3_FileConverter *wrapped;
-        std::function<void(XIMU3_FileConverterProgress)> callback;
     };
 } // namespace ximu3

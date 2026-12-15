@@ -3,15 +3,8 @@ using System.Runtime.InteropServices;
 
 namespace Ximu3
 {
-    public class FileConverter(string destination, string name, string[] filePaths, FileConverter.Callback callback) : IDisposable
+    public class FileConverter(string destination, string name, string[] filePaths) : IDisposable
     {
-        public delegate void Callback(CApi.XIMU3_FileConverterProgress progress);
-
-        private static void CallbackInternal(CApi.XIMU3_FileConverterProgress progress, IntPtr context)
-        {
-            Marshal.GetDelegateForFunctionPointer<Callback>(context)(progress);
-        }
-
         ~FileConverter() => Dispose();
 
         public void Dispose()
@@ -31,6 +24,11 @@ namespace Ximu3
             return CApi.XIMU3_file_converter_get_result(wrapped);
         }
 
+        public CApi.XIMU3_FileConverterProgress GetProgress()
+        {
+            return CApi.XIMU3_file_converter_get_progress(wrapped);
+        }
+
         public static CApi.XIMU3_Result Convert(string destination, string name, string[] filePaths)
         {
             return CApi.XIMU3_file_converter_convert(
@@ -45,9 +43,7 @@ namespace Ximu3
             Helpers.ToPointer(destination),
             Helpers.ToPointer(name),
             Marshal.UnsafeAddrOfPinnedArrayElement(Helpers.ToPointers(filePaths), 0),
-            (UInt32)filePaths.Length,
-            CallbackInternal,
-            Marshal.GetFunctionPointerForDelegate(callback)
+            (UInt32)filePaths.Length
         );
     }
 }

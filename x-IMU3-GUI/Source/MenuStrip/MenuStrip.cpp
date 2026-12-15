@@ -578,19 +578,35 @@ juce::PopupMenu MenuStrip::getToolsMenu() {
             if (const auto *const dialog = dynamic_cast<ConvertFilesDialog *>(DialogQueue::getSingleton().getActive())) {
                 convertFilesSettings = dialog->getSettings();
 
-                const auto startConverting = [&] {
-                    auto convertingFilesDialog = std::make_unique<ConvertingFilesDialog>(convertFilesSettings.files, convertFilesSettings.destination, convertFilesSettings.name);
+                const auto directory = convertFilesSettings.destination.getChildFile(convertFilesSettings.name);
 
-                    if (const auto result = convertingFilesDialog->getResult(); result != ximu3::XIMU3_ResultOk) {
+                const auto startConverting = [&, directory] {
+                    std::vector<std::string> filePaths;
+                    for (const auto &file: convertFilesSettings.files) {
+                        filePaths.push_back(file.getFullPathName().toStdString());
+                    }
+
+                    auto fileConverter = std::make_unique<ximu3::FileConverter>(juce::File::addTrailingSeparator(convertFilesSettings.destination.getFullPathName()).toStdString(),
+                                                                                convertFilesSettings.name.toStdString(),
+                                                                                filePaths);
+
+                    if (const auto result = fileConverter->getResult(); result != ximu3::XIMU3_ResultOk) {
                         DialogQueue::getSingleton().pushFront(std::make_unique<ErrorDialog>("File converter failed: " + juce::String(ximu3::XIMU3_result_to_string(result))));
                         return;
                     }
 
-                    DialogQueue::getSingleton().pushBack(std::move(convertingFilesDialog));
+                    DialogQueue::getSingleton().pushBack(std::make_unique<ConvertingFilesDialog>(std::move(fileConverter), [directory](const bool failed) {
+                        if (failed) {
+                            DialogQueue::getSingleton().pushFront(std::make_unique<ErrorDialog>("File converter failed"));
+                        } else {
+                            directory.startAsProcess();
+                        }
+                        DialogQueue::getSingleton().pop();
+                    }));
                 };
 
-                if (const auto directory = convertFilesSettings.destination.getChildFile(convertFilesSettings.name); directory.exists()) {
-                    DialogQueue::getSingleton().pushBack(std::make_unique<ConfirmReplaceDialog>(convertFilesSettings.name), [&, directory, startConverting] {
+                if (directory.exists()) {
+                    DialogQueue::getSingleton().pushBack(std::make_unique<ConfirmReplaceDialog>(convertFilesSettings.name), [directory, startConverting] {
                         directory.deleteRecursively();
                         startConverting();
                         return true;
