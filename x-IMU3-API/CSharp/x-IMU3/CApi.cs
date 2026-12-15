@@ -758,6 +758,9 @@ namespace Ximu3
         public static extern void XIMU3_connection_remove_callback(IntPtr connection, UInt64 id);
 
         [DllImport("ximu3", CallingConvention = CallingConvention.Cdecl)]
+        public static extern void XIMU3_connection_flush(IntPtr connection);
+
+        [DllImport("ximu3", CallingConvention = CallingConvention.Cdecl)]
         public static extern IntPtr XIMU3_usb_connection_config_to_string(XIMU3_UsbConnectionConfig config);
 
         [DllImport("ximu3", CallingConvention = CallingConvention.Cdecl)]

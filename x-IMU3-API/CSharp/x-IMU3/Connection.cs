@@ -686,6 +686,11 @@ namespace Ximu3
             CApi.XIMU3_connection_remove_callback(wrapped, id);
         }
 
+        public void Flush()
+        {
+            CApi.XIMU3_connection_flush(wrapped);
+        }
+
         private static CommandMessage?[] ToArrayAndFree(CApi.XIMU3_CommandMessages responses)
         {
             var array = new CommandMessage?[responses.length];

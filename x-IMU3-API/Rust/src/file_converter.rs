@@ -88,6 +88,8 @@ impl FileConverter {
                 std::thread::sleep(std::time::Duration::from_millis(100));
             }
 
+            connections.iter().for_each(Connection::flush);
+
             drop(data_logger);
 
             progress.status = FileConverterStatus::Complete;

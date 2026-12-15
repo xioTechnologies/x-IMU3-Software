@@ -453,6 +453,10 @@ namespace ximu3 {
             XIMU3_connection_remove_callback(wrapped, id);
         }
 
+        void flush() {
+            XIMU3_connection_flush(wrapped);
+        }
+
     private:
         friend class DataLogger;
         friend class KeepOpen;

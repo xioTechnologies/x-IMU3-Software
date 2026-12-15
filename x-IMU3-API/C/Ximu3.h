@@ -629,6 +629,8 @@ uint64_t XIMU3_connection_add_error_callback(struct XIMU3_Connection *connection
 
 void XIMU3_connection_remove_callback(struct XIMU3_Connection *connection, uint64_t id);
 
+void XIMU3_connection_flush(struct XIMU3_Connection *connection);
+
 const char *XIMU3_usb_connection_config_to_string(struct XIMU3_UsbConnectionConfig config);
 
 const char *XIMU3_serial_connection_config_to_string(struct XIMU3_SerialConnectionConfig config);

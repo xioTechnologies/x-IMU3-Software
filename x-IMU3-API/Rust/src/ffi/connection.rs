@@ -556,3 +556,10 @@ pub extern "C" fn XIMU3_connection_remove_callback(connection: *mut Connection, 
 
     connection.remove_closure(id);
 }
+
+#[no_mangle]
+pub extern "C" fn XIMU3_connection_flush(connection: *mut Connection) {
+    let connection = unsafe { &*connection };
+
+    connection.flush();
+}
