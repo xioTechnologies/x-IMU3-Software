@@ -73,7 +73,9 @@ MenuStrip::MenuStrip(juce::ValueTree &windowLayout_, juce::ThreadPool &threadPoo
             dataLogger.reset();
             stopTimer();
             dataLoggerStartStopButton.setToggleState(false, juce::dontSendNotification);
-            dataLoggerSettings.destination.getChildFile(dataLoggerSettings.name).startAsProcess();
+            if (ApplicationSettings::getSingleton().dataLoggerAndFileConverter.openDirectoryWhenComplete) {
+                dataLoggerSettings.destination.getChildFile(dataLoggerSettings.name).startAsProcess();
+            }
             return;
         }
 
@@ -592,7 +594,7 @@ juce::PopupMenu MenuStrip::getToolsMenu() {
                     DialogQueue::getSingleton().pushBack(std::make_unique<ConvertingFilesDialog>(std::move(fileConverter), [directory](const bool failed) {
                         if (failed) {
                             DialogQueue::getSingleton().pushFront(std::make_unique<ErrorDialog>("File converter failed"));
-                        } else {
+                        } else if (ApplicationSettings::getSingleton().dataLoggerAndFileConverter.openDirectoryWhenComplete) {
                             directory.startAsProcess();
                         }
                         DialogQueue::getSingleton().pop();

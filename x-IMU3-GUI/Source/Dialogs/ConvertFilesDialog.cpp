@@ -1,12 +1,14 @@
+#include "ApplicationSettings.h"
 #include "ConvertFilesDialog.h"
 
-ConvertFilesDialog::ConvertFilesDialog(const Settings &settings) : Dialog(BinaryData::sd_card_svg, "Convert SD Card Files", "Convert") {
+ConvertFilesDialog::ConvertFilesDialog(const Settings &settings) : Dialog(BinaryData::sd_card_svg, "Convert SD Card Files", "Convert", "Cancel", &openDirectoryWhenCompleteToggle, 250) {
     addAndMakeVisible(filesLabel);
     addAndMakeVisible(filesSelector);
     addAndMakeVisible(destinationLabel);
     addAndMakeVisible(destinationSelector);
     addAndMakeVisible(nameLabel);
     addAndMakeVisible(nameValue);
+    addAndMakeVisible(openDirectoryWhenCompleteToggle);
 
     filesSelector.setFiles(settings.files);
     if (settings.destinationEmpty == false) {
@@ -25,6 +27,11 @@ ConvertFilesDialog::ConvertFilesDialog(const Settings &settings) : Dialog(Binary
     };
 
     filesSelector.onChange();
+
+    openDirectoryWhenCompleteToggle.setToggleState(ApplicationSettings::getSingleton().dataLoggerAndFileConverter.openDirectoryWhenComplete, juce::dontSendNotification);
+    openDirectoryWhenCompleteToggle.onClick = [&] {
+        ApplicationSettings::getSingleton().dataLoggerAndFileConverter.openDirectoryWhenComplete = openDirectoryWhenCompleteToggle.getToggleState();
+    };
 
     setSize(600, calculateHeight(3));
 }

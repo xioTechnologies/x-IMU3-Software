@@ -58,3 +58,15 @@ private:
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(CommandsGroup)
 };
+
+class DataLoggerAndFileConverterGroup : public ApplicationSettingsGroup {
+public:
+    DataLoggerAndFileConverterGroup();
+
+    void resized() override;
+
+private:
+    CustomToggleButton openDirectoryWhenCompleteToggle{"Open Directory When Complete"};
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(DataLoggerAndFileConverterGroup)
+};
