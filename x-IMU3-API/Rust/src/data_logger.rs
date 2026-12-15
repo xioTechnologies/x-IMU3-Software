@@ -1,12 +1,9 @@
-use crate::command_message::*;
 use crate::connection::*;
-use crate::ping_response::*;
-use serde_json;
 use std::collections::HashMap;
 use std::fs::File;
 use std::io::{Seek, SeekFrom, Write};
 use std::ops::Drop;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 pub struct DataLogger {
@@ -16,67 +13,54 @@ pub struct DataLogger {
 
 impl DataLogger {
     pub fn new(destination: &str, name: &str, connections: Vec<&Connection>) -> std::io::Result<Self> {
+        Self::with_time(destination, name, connections, Some(chrono::Local::now().naive_local()))
+    }
+
+    pub(crate) fn with_time(destination: &str, name: &str, connections: Vec<&Connection>, time: Option<chrono::NaiveDateTime>) -> std::io::Result<Self> {
         if connections.is_empty() {
             return Err(std::io::ErrorKind::InvalidInput.into());
         }
 
-        // Create root directory
-        Path::new(destination).read_dir()?;
+        let connection_directories = Self::create_log_directory(destination, name, &connections, time)?;
 
-        let root = Path::new(destination).join(name);
-
-        std::fs::create_dir(&root)?;
-
-        // Initialise structure
         let mut data_logger = Self {
             connections: connections.iter().map(|connection| (connection.internal.clone(), Vec::new())).collect(),
-            in_progress: Arc::new(Mutex::new(false)),
+            in_progress: Arc::new(Mutex::new(true)),
         };
 
-        // Create connection directories
-        let mut paths = Vec::new();
-
-        for (index, _) in data_logger.connections.iter().enumerate() {
-            let path = Path::new(&root).join(format!("Connection {index}"));
-            std::fs::create_dir_all(&path)?;
-            paths.push(path);
-        }
-
-        // Add closures
         let (sender, receiver) = crossbeam::channel::unbounded();
+
         const COMMAND_FILE_NAME: &str = "Command.json";
 
         for (index, (connection, closure_ids)) in data_logger.connections.iter_mut().enumerate() {
             closure_ids.push(connection.lock().unwrap().get_receiver().lock().unwrap().dispatcher.add_receive_error_closure(Box::new({
                 let sender = sender.clone();
-                let path = paths[index].clone();
+                let connection_directory = connection_directories[index].clone();
 
                 move |error| {
-                    sender.send((path.join("ReceiveError.txt"), "".to_string(), error.to_string() + "\n")).ok();
+                    sender.send((connection_directory.join("ReceiveError.txt"), "".to_string(), error.to_string() + "\n")).ok();
                 }
             })));
 
             closure_ids.push(connection.lock().unwrap().get_receiver().lock().unwrap().dispatcher.add_command_closure(Box::new({
                 let sender = sender.clone();
-                let path = paths[index].clone();
+                let connection_directory = connection_directories[index].clone();
 
                 move |command| {
-                    sender.send((path.join(COMMAND_FILE_NAME), "[\n".to_string(), format!("    {}\n]", String::from_utf8_lossy(&command.json)))).ok();
+                    sender.send((connection_directory.join(COMMAND_FILE_NAME), "[\n".to_string(), format!("    {}\n]", String::from_utf8_lossy(&command.json)))).ok();
                 }
             })));
 
             closure_ids.push(connection.lock().unwrap().get_receiver().lock().unwrap().dispatcher.add_data_closure(Box::new({
                 let sender = sender.clone();
-                let path = paths[index].clone();
+                let connection_directory = connection_directories[index].clone();
 
                 move |message| {
-                    sender.send((path.join(message.get_csv_file_name()), message.get_csv_headings().to_string(), message.to_csv_row())).ok();
+                    sender.send((connection_directory.join(message.get_csv_file_name()), message.get_csv_headings().to_string(), message.to_csv_row())).ok();
                 }
             })));
         }
 
-        // Spawn thread
-        *data_logger.in_progress.lock().unwrap() = true;
         let in_progress = data_logger.in_progress.clone();
 
         std::thread::spawn(move || {
@@ -106,38 +90,67 @@ impl DataLogger {
 
             drop(files);
 
-            // TODO: This renaming can cause the last parts of files to be lost. Flush and sync do not solve this.
-
-            // Rename connection directories
-            for path in &paths {
-                let json = match std::fs::read_to_string(path.join(COMMAND_FILE_NAME)) {
-                    Ok(json) => json,
-                    Err(_) => continue,
-                };
-
-                let array = match serde_json::from_str::<Vec<serde_json::Value>>(&json) {
-                    Ok(array) => array,
-                    Err(_) => continue,
-                };
-
-                for element in array {
-                    if let Some(response) = CommandMessage::parse(element.to_string().as_bytes()).and_then(|command| PingResponse::parse(&command)) {
-                        let new_path = Path::new(&root).join(format!("{} {} ({})", response.device_name, response.serial_number, response.interface));
-                        std::fs::rename(path, new_path).ok();
-                        break;
-                    }
-                }
-            }
-
             *in_progress.lock().unwrap() = false;
         });
 
-        // Send commands
-        for connection in &connections {
-            connection.send_commands_async(vec!["{\"ping\":null}".into(), "{\"time\":null}".into()], 4, 200, Box::new(|_| {}));
+        Ok(data_logger)
+    }
+
+    fn create_log_directory(destination: &str, name: &str, connections: &[&Connection], time: Option<chrono::NaiveDateTime>) -> std::io::Result<Vec<PathBuf>> {
+        let connection_directories = connections
+            .iter()
+            .map(|connection| {
+                let connection_directory = match connection.get_ping_response() {
+                    Some(response) => response.to_string(),
+                    None => connection.get_config().to_string(),
+                };
+
+                connection_directory
+                    .chars()
+                    .map(|c| match c {
+                        '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*' => '_',
+                        c => c,
+                    })
+                    .collect::<String>()
+            })
+            .collect::<Vec<_>>();
+
+        if connection_directories.iter().enumerate().any(|(index, connection_directory)| connection_directories[..index].contains(connection_directory)) {
+            return Err(std::io::ErrorKind::InvalidInput.into());
         }
 
-        Ok(data_logger)
+        Path::new(destination).read_dir()?;
+
+        let log_directory = Path::new(destination).join(name);
+
+        std::fs::create_dir(&log_directory)?;
+
+        let metadata = serde_json::json!({
+            "name": name,
+            "time": time.map(|time| time.format("%Y-%m-%d %H:%M:%S").to_string()),
+            "connections": connections.iter().zip(connection_directories.iter()).map(|(connection, connection_directory)| {
+                let response = connection.get_ping_response();
+                let config = connection.get_config();
+
+                serde_json::json!({
+                    "model": response.as_ref().map(|response| response.model.clone()),
+                    "serial_number": response.as_ref().map(|response| response.serial_number.clone()),
+                    "device_name": response.as_ref().map(|response| response.device_name.clone()),
+                    "config": config.to_string(),
+                    "directory": connection_directory,
+                })
+            }).collect::<Vec<_>>(),
+        });
+
+        std::fs::write(log_directory.join("Metadata.json"), serde_json::to_string_pretty(&metadata).unwrap())?;
+
+        let connection_directories = connection_directories.iter().map(|connection_directory| log_directory.join(connection_directory)).collect::<Vec<_>>();
+
+        for connection_directory in &connection_directories {
+            std::fs::create_dir_all(connection_directory)?;
+        }
+
+        Ok(connection_directories)
     }
 
     pub fn log(destination: &str, name: &str, connections: Vec<&Connection>, seconds: u32) -> std::io::Result<()> {

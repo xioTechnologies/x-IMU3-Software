@@ -24,12 +24,15 @@ void data_logger() {
 
         const XIMU3_Result result = XIMU3_connection_open(connection);
 
-        if (result == XIMU3_ResultOk) {
-            connections[number_of_connections++] = connection;
-        } else {
+        if (result != XIMU3_ResultOk) {
             printf("Unable to open %s: %s\n", XIMU3_connection_get_config_string(connection), XIMU3_result_to_string(result));
             XIMU3_connection_free(connection);
+            continue;
         }
+
+        XIMU3_connection_ping(connection, XIMU3_DEFAULT_RETRIES, XIMU3_DEFAULT_TIMEOUT); // ping so that the data logger can use device information
+
+        connections[number_of_connections++] = connection;
     }
     XIMU3_devices_free(devices);
 

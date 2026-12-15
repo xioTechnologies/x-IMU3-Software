@@ -17,9 +17,12 @@ pub fn run() {
 
         if let Err(error) = connection.open() {
             println!("Unable to open {}: {error}", connection.get_config());
-        } else {
-            connections.push(connection);
+            continue;
         }
+
+        connection.ping(DEFAULT_RETRIES, DEFAULT_TIMEOUT); // ping so that the data logger can use device information
+
+        connections.push(connection);
     }
 
     if connections.is_empty() {

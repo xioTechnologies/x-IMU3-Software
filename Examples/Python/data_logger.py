@@ -14,6 +14,8 @@ for device in devices:
 
     connection = ximu3.Connection(device.connection_config).open()
 
+    connection.ping()  # ping so that the data logger can use device information
+
     connections.append(connection)
 
 if not connections:

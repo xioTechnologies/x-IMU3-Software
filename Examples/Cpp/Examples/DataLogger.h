@@ -26,11 +26,14 @@ public:
 
             const auto result = connection->open();
 
-            if (result == ximu3::XIMU3_ResultOk) {
-                connections.push_back(std::move(connection));
-            } else {
+            if (result != ximu3::XIMU3_ResultOk) {
                 std::cout << "Unable to open " << connection->getConfig()->toString() << ": " << XIMU3_result_to_string(result) << std::endl;
+                continue;
             }
+
+            connection->ping(); // ping so that the data logger can use device information
+
+            connections.push_back(std::move(connection));
         }
 
         if (connections.empty()) {
