@@ -59,7 +59,7 @@ void SendCommandDialog::Dictionary::addSettings(juce::ValueTree tree) {
 }
 
 SendCommandDialog::SendCommandDialog(const juce::String &dialogTitle, const Dictionary &dictionary_, const std::optional<juce::Colour> &colourTag_)
-    : Dialog(BinaryData::json_svg, dialogTitle, "Send", "Cancel", &previousCommandsButton, iconButtonWidth, false, colourTag_),
+    : Dialog(BinaryData::json_svg, dialogTitle, "Send", "Cancel", &previousCommandsButton, iconButtonWidth, false, colourTag_, true),
       dictionary(dictionary_) {
     addAndMakeVisible(keyLabel);
     addAndMakeVisible(keyValue);

@@ -1,7 +1,7 @@
 #include <BinaryData.h>
 #include "SaveWindowLayoutDialog.h"
 
-SaveWindowLayoutDialog::SaveWindowLayoutDialog() : Dialog(BinaryData::window_svg, "Save Window Layout", "Save") {
+SaveWindowLayoutDialog::SaveWindowLayoutDialog() : Dialog(BinaryData::window_svg, "Save Window Layout", "Save", "Cancel", nullptr, 0, false, {}, true) {
     addAndMakeVisible(nameLabel);
     addAndMakeVisible(nameValue);
 

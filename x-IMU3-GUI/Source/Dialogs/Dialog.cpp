@@ -1,9 +1,10 @@
 #include "Dialog.h"
 
-Dialog::Dialog(const juce::String &icon_, const juce::String &dialogTitle, const juce::String &okButtonText, const juce::String &cancelButtonText, juce::Component *const bottomLeftComponent_, const int bottomLeftComponentWidth_, const bool resizable_, const std::optional<juce::Colour> &colourTag_)
+Dialog::Dialog(const juce::String &icon_, const juce::String &dialogTitle, const juce::String &okButtonText, const juce::String &cancelButtonText, juce::Component *const bottomLeftComponent_, const int bottomLeftComponentWidth_, const bool resizable_, const std::optional<juce::Colour> &colourTag_, const bool startTyping_)
     : juce::Component(dialogTitle),
       icon(icon_),
       colourTag(colourTag_),
+      startTyping(startTyping_),
       bottomLeftComponent(bottomLeftComponent_),
       bottomLeftComponentWidth(bottomLeftComponentWidth_),
       resizable(resizable_) {
@@ -155,7 +156,9 @@ void DialogQueue::pop() {
 
         active->enterModalState(true);
 
-        queue.front()->grabKeyboardFocus();
+        if (queue.front()->startTyping) {
+            queue.front()->grabKeyboardFocus();
+        }
         queue.front().release();
         queue.erase(queue.begin());
     }

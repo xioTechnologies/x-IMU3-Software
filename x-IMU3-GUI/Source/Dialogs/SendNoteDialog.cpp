@@ -1,7 +1,7 @@
 #include "SendNoteDialog.h"
 #include "Widgets/PopupMenuHeader.h"
 
-SendNoteDialog::SendNoteDialog() : Dialog(BinaryData::pin_svg, "Send Note", "Send", "Cancel", &historyButton, iconButtonWidth) {
+SendNoteDialog::SendNoteDialog() : Dialog(BinaryData::pin_svg, "Send Note", "Send", "Cancel", &historyButton, iconButtonWidth, false, {}, true) {
     addAndMakeVisible(label);
     addAndMakeVisible(value);
     addAndMakeVisible(historyButton);
