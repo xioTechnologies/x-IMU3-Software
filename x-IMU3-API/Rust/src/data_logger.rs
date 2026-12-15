@@ -13,15 +13,11 @@ pub struct DataLogger {
 
 impl DataLogger {
     pub fn new(destination: &str, name: &str, connections: Vec<&Connection>) -> std::io::Result<Self> {
-        Self::with_time(destination, name, connections, Some(chrono::Local::now().naive_local()))
-    }
-
-    pub(crate) fn with_time(destination: &str, name: &str, connections: Vec<&Connection>, time: Option<chrono::NaiveDateTime>) -> std::io::Result<Self> {
         if connections.is_empty() {
             return Err(std::io::ErrorKind::InvalidInput.into());
         }
 
-        let connection_directories = Self::create_log_directory(destination, name, &connections, time)?;
+        let connection_directories = Self::create_log_directory(destination, name, &connections)?;
 
         let mut data_logger = Self {
             connections: connections.iter().map(|connection| (connection.internal.clone(), Vec::new())).collect(),
@@ -96,7 +92,7 @@ impl DataLogger {
         Ok(data_logger)
     }
 
-    fn create_log_directory(destination: &str, name: &str, connections: &[&Connection], time: Option<chrono::NaiveDateTime>) -> std::io::Result<Vec<PathBuf>> {
+    fn create_log_directory(destination: &str, name: &str, connections: &[&Connection]) -> std::io::Result<Vec<PathBuf>> {
         let connection_directories = connections
             .iter()
             .map(|connection| {
@@ -125,9 +121,11 @@ impl DataLogger {
 
         std::fs::create_dir(&log_directory)?;
 
+        let time = connections.iter().filter_map(|connection| connection.get_time_response()).max().unwrap_or_else(|| chrono::Local::now().naive_local());
+
         let metadata = serde_json::json!({
             "name": name,
-            "time": time.map(|time| time.format("%Y-%m-%d %H:%M:%S").to_string()),
+            "time": time.format("%Y-%m-%d %H:%M:%S").to_string(),
             "connections": connections.iter().zip(connection_directories.iter()).map(|(connection, connection_directory)| {
                 let response = connection.get_ping_response();
                 let config = connection.get_config();

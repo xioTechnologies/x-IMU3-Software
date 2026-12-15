@@ -3,8 +3,6 @@ use crate::connection_config::*;
 use crate::connection_status::*;
 use crate::data_logger::*;
 use std::fmt;
-use std::fs::File;
-use std::io::Read;
 use std::ops::Drop;
 use std::sync::{Arc, Mutex};
 
@@ -73,11 +71,11 @@ impl FileConverter {
             })
             .collect();
 
-        let time = connections.iter().map(Self::read_header).collect::<std::io::Result<Vec<_>>>()?.into_iter().max().flatten();
+        connections.iter().try_for_each(|connection| connection.read(Some(1024)))?;
 
         let offset: u64 = connections.iter().map(|connection| connection.get_statistics().data_total).sum();
 
-        let data_logger = DataLogger::with_time(&destination, &name, connections.iter().collect(), time)?;
+        let data_logger = DataLogger::new(&destination, &name, connections.iter().collect())?;
 
         connections.iter().try_for_each(|connection| connection.open())?;
 
@@ -118,49 +116,6 @@ impl FileConverter {
         });
 
         Ok(file_converter)
-    }
-
-    fn read_header(connection: &Connection) -> std::io::Result<Option<chrono::NaiveDateTime>> {
-        let ConnectionConfig::FileConnectionConfig(config) = connection.get_config() else {
-            unreachable!();
-        };
-
-        let mut header = Vec::new();
-
-        File::open(&config.file_path)?.take(1024).read_to_end(&mut header)?;
-
-        let time = Arc::new(Mutex::new(None));
-
-        let receiver = connection.internal.lock().unwrap().get_receiver();
-
-        let closure_id = receiver.lock().unwrap().dispatcher.add_command_closure(Box::new({
-            let time = time.clone();
-
-            move |command| {
-                if command.key != b"time" {
-                    return;
-                }
-
-                let Ok(value) = serde_json::from_slice::<String>(&command.value) else {
-                    return;
-                };
-
-                if let Ok(response) = chrono::NaiveDateTime::parse_from_str(&value, "%Y-%m-%d %H:%M:%S") {
-                    *time.lock().unwrap() = Some(response);
-                }
-            }
-        }));
-
-        receiver.lock().unwrap().receive_bytes(&header);
-        receiver.lock().unwrap().clear_buffer();
-
-        connection.flush();
-
-        receiver.lock().unwrap().dispatcher.remove_closure(closure_id);
-
-        let time = *time.lock().unwrap();
-
-        Ok(time)
     }
 
     pub fn get_progress(&self) -> FileConverterProgress {
