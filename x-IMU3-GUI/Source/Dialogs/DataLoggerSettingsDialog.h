@@ -5,8 +5,8 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 #include "Widgets/CustomComboBox.h"
 #include "Widgets/CustomTextEditor.h"
+#include "Widgets/CustomToggleButton.h"
 #include "Widgets/FileSelector.h"
-#include "Widgets/IconButton.h"
 #include "Widgets/SimpleLabel.h"
 
 class DataLoggerSettingsDialog : public Dialog {
@@ -30,6 +30,8 @@ private:
         {"Seconds", 1},
     };
 
+    const juce::File defaultDestination = ApplicationSettings::getDirectory().getChildFile("Data Logger");
+
     SimpleLabel destinationLabel{"Destination:"};
     FileSelector destinationSelector{"Select Destination", {}};
     SimpleLabel nameLabel{"Name:"};
@@ -38,9 +40,7 @@ private:
     CustomTextEditor timeValue;
     CustomComboBox timeUnit;
 
-    IconButton defaultsButton{BinaryData::default_svg, "Restore Defaults"};
-
-    void load();
+    CustomToggleButton openDirectoryWhenCompleteToggle{"Open Directory When Complete"};
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(DataLoggerSettingsDialog)
 };

@@ -1,7 +1,7 @@
 #include "CustomLookAndFeel.h"
 #include "DataLoggerSettingsDialog.h"
 
-DataLoggerSettingsDialog::DataLoggerSettingsDialog() : Dialog(BinaryData::settings_svg, "Data Logger Settings", "Start", "Cancel", &defaultsButton, iconButtonWidth) {
+DataLoggerSettingsDialog::DataLoggerSettingsDialog() : Dialog(BinaryData::settings_svg, "Data Logger Settings", "Start", "Cancel", &openDirectoryWhenCompleteToggle, 250) {
     addAndMakeVisible(destinationLabel);
     addAndMakeVisible(destinationSelector);
     addAndMakeVisible(nameLabel);
@@ -9,9 +9,7 @@ DataLoggerSettingsDialog::DataLoggerSettingsDialog() : Dialog(BinaryData::settin
     addAndMakeVisible(timeLabel);
     addAndMakeVisible(timeValue);
     addAndMakeVisible(timeUnit);
-    addAndMakeVisible(defaultsButton);
-
-    nameValue.setDefaultText("Log " + juce::Time::getCurrentTime().formatted("%Y-%m-%d %H-%M-%S"));
+    addAndMakeVisible(openDirectoryWhenCompleteToggle);
 
     for (const auto &unit: timeUnits) {
         timeUnit.addItem(unit.name, timeUnit.getNumItems() + 1);
@@ -26,13 +24,35 @@ DataLoggerSettingsDialog::DataLoggerSettingsDialog() : Dialog(BinaryData::settin
         timeValue.applyColourToAllText(timeUnit.getSelectedItemIndex() > 0 ? findColour(juce::TextEditor::textColourId) : juce::Colour());
     };
 
-    defaultsButton.onClick = [&] {
-        std::ignore = DataLoggerSettings::getFile().deleteFile();
-        load();
+    openDirectoryWhenCompleteToggle.onClick = [&] {
+        ApplicationSettings::getSingleton().dataLoggerAndFileConverter.openDirectoryWhenComplete = openDirectoryWhenCompleteToggle.getToggleState();
     };
 
-    setOkButton(false);
-    load();
+    DataLoggerSettings settings;
+    settings.load();
+
+    std::ignore = defaultDestination.createDirectory();
+    destinationSelector.setFilesWhenEmpty({defaultDestination});
+    if (settings.destination != juce::File() && settings.destination != defaultDestination) {
+        destinationSelector.setFiles({settings.destination});
+    }
+
+    nameValue.setDefaultText("Log " + juce::Time::getCurrentTime().formatted("%Y-%m-%d %H-%M-%S"));
+    nameValue.setText(settings.name);
+
+    timeUnit.setSelectedItemIndex(0);
+    timeValue.setText("10");
+    for (int index = 1; (settings.seconds != 0) && (index < (int) timeUnits.size()); index++) {
+        if ((settings.seconds % timeUnits[(size_t) index].seconds) == 0) {
+            timeUnit.setSelectedItemIndex(index);
+            timeValue.setText(juce::String(settings.seconds / timeUnits[(size_t) index].seconds));
+            break;
+        }
+    }
+
+    openDirectoryWhenCompleteToggle.setToggleState(ApplicationSettings::getSingleton().dataLoggerAndFileConverter.openDirectoryWhenComplete, juce::dontSendNotification);
+
+    setOkButton(destinationSelector.isValid());
 
     setSize(600, calculateHeight(3));
 }
@@ -62,39 +82,21 @@ void DataLoggerSettingsDialog::resized() {
 
 DataLoggerSettings DataLoggerSettingsDialog::getSettings() const {
     DataLoggerSettings settings;
-    settings.destination = destinationSelector.getFiles()[0];
+    if (destinationSelector.isEmpty() == false) {
+        settings.destination = destinationSelector.getFiles()[0];
+    }
     settings.name = nameValue.getText().trim();
     settings.seconds = static_cast<std::uint32_t>(timeValue.getText().getDoubleValue() * timeUnits[(size_t) timeUnit.getSelectedItemIndex()].seconds);
 
     settings.save();
+
+    if (settings.destination == juce::File()) {
+        settings.destination = defaultDestination;
+    }
 
     if (settings.name.isEmpty()) {
         settings.name = nameValue.getTextToShowWhenEmpty();
     }
 
     return settings;
-}
-
-void DataLoggerSettingsDialog::load() {
-    DataLoggerSettings settings;
-    settings.load();
-
-    std::ignore = settings.destination.createDirectory();
-    destinationSelector.setFiles({settings.destination});
-
-    nameValue.setText(settings.name);
-
-    if (settings.seconds == 0) {
-        timeUnit.setSelectedItemIndex(0);
-        timeValue.setText("10");
-        return;
-    }
-
-    for (int index = 1; index < (int) timeUnits.size(); index++) {
-        if ((settings.seconds % timeUnits[(size_t) index].seconds) == 0) {
-            timeUnit.setSelectedItemIndex(index);
-            timeValue.setText(juce::String(settings.seconds / timeUnits[(size_t) index].seconds));
-            break;
-        }
-    }
 }

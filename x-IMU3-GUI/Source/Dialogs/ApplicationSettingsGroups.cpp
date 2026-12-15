@@ -130,3 +130,17 @@ void CommandsGroup::resized() {
 
     closeWhenCompleteToggle.setBounds(bounds.removeFromTop(UILayout::textComponentHeight));
 }
+
+DataLoggerAndFileConverterGroup::DataLoggerAndFileConverterGroup() : ApplicationSettingsGroup("Data Logger and File Converter", 1) {
+    addAndMakeVisible(openDirectoryWhenCompleteToggle);
+
+    openDirectoryWhenCompleteToggle.onClick = [this] {
+        ApplicationSettings::getSingleton().dataLoggerAndFileConverter.openDirectoryWhenComplete = openDirectoryWhenCompleteToggle.getToggleState();
+    };
+
+    openDirectoryWhenCompleteToggle.setToggleState(ApplicationSettings::getSingleton().dataLoggerAndFileConverter.openDirectoryWhenComplete, juce::dontSendNotification);
+}
+
+void DataLoggerAndFileConverterGroup::resized() {
+    openDirectoryWhenCompleteToggle.setBounds(getContentBounds().removeFromTop(UILayout::textComponentHeight));
+}

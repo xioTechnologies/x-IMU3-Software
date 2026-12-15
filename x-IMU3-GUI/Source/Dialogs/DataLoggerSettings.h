@@ -4,7 +4,7 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 
 struct DataLoggerSettings {
-    juce::File destination = ApplicationSettings::getDirectory().getChildFile("Data Logger");
+    juce::File destination;
     juce::String name;
     std::uint32_t seconds = 0;
 
@@ -12,5 +12,6 @@ struct DataLoggerSettings {
 
     void save() const;
 
+private:
     static juce::File getFile();
 };

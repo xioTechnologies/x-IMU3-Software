@@ -27,6 +27,11 @@ public:
         juce::CachedValue<bool> closeWhenComplete{tree, "closeWhenComplete", nullptr, true};
     } commands{tree.getOrCreateChildWithName("Commands", nullptr)};
 
+    struct {
+        juce::ValueTree tree;
+        juce::CachedValue<bool> openDirectoryWhenComplete{tree, "openDirectoryWhenComplete", nullptr, true};
+    } dataLoggerAndFileConverter{tree.getOrCreateChildWithName("DataLoggerAndFileConverter", nullptr)};
+
     static ApplicationSettings &getSingleton() {
         static auto *singleton = new ApplicationSettings();
         return *singleton;
@@ -54,6 +59,7 @@ private:
         auto rootTree = juce::ValueTree::fromXml(file.loadFileAsString());
         findConnections.tree.copyPropertiesFrom(rootTree.getOrCreateChildWithName(findConnections.tree.getType(), nullptr), nullptr);
         commands.tree.copyPropertiesFrom(rootTree.getOrCreateChildWithName(commands.tree.getType(), nullptr), nullptr);
+        dataLoggerAndFileConverter.tree.copyPropertiesFrom(rootTree.getOrCreateChildWithName(dataLoggerAndFileConverter.tree.getType(), nullptr), nullptr);
 
         tree.addListener(this);
     }
