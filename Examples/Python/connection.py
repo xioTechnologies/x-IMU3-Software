@@ -45,15 +45,7 @@ def statistics_callback(statistics: ximu3.Statistics) -> None:
 
 
 def ping_callback(response: ximu3.PingResponse) -> None:
-    print(
-        ", ".join(
-            [
-                response.interface,
-                response.device_name,
-                response.serial_number,
-            ]
-        )
-    )
+    print(f"{response.device_name} ({response.model} {response.serial_number}, {response.interface})")
     # print(response)  # alternative to above
 
 

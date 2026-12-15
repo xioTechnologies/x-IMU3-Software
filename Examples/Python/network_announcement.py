@@ -10,16 +10,9 @@ def print_message(message: ximu3.NetworkAnnouncementMessage) -> None:
     print(
         ", ".join(
             [
-                message.model,
-                message.serial_number,
-                message.device_name,
-                str(message.ip_address),
-                str(message.tcp_port),
-                str(message.udp_send),
-                str(message.udp_receive),
-                str(message.rssi) + "%",
-                str(message.battery) + "%",
-                ximu3.charging_status_to_string(message.charging_status),
+                f"{message.device_name} ({message.model} {message.serial_number}, {message.ip_address}:{message.tcp_port}, {message.udp_send}, {message.udp_receive})",
+                f"{message.rssi}%",
+                f"{message.battery}% ({ximu3.charging_status_to_string(message.charging_status)})",
             ]
         )
     )

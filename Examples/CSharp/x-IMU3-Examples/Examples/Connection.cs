@@ -138,9 +138,10 @@ namespace Ximu3Examples
         private static void PingCallback(Ximu3.CApi.XIMU3_PingResponse response)
         {
             Console.WriteLine(
-                Ximu3.Helpers.ToString(response.interface_) + ", " +
-                Ximu3.Helpers.ToString(response.device_name) + ", " +
-                Ximu3.Helpers.ToString(response.serial_number)
+                Ximu3.Helpers.ToString(response.device_name) + " (" +
+                Ximu3.Helpers.ToString(response.model) + " " +
+                Ximu3.Helpers.ToString(response.serial_number) + ", " +
+                Ximu3.Helpers.ToString(response.interface_) + ")"
             );
             // Console.WriteLine(Ximu3.Helpers.ToString(Ximu3.CApi.XIMU3_ping_response_to_string(response))); // alternative to above
         }

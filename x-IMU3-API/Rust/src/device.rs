@@ -11,6 +11,6 @@ pub struct Device {
 
 impl fmt::Display for Device {
     fn fmt(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
-        write!(formatter, "{}, {}, {}, {}", self.model, self.serial_number, self.device_name, self.connection_config.to_string())
+        write!(formatter, "{} ({} {}, {})", self.device_name, self.model, self.serial_number, self.connection_config.to_string())
     }
 }

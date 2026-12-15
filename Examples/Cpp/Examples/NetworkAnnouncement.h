@@ -35,16 +35,16 @@ private:
     };
 
     static void printMessage(const ximu3::XIMU3_NetworkAnnouncementMessage &message) {
-        std::cout << message.model << ", " <<
+        std::cout << message.device_name << " (" <<
+                message.model << " " <<
                 message.serial_number << ", " <<
-                message.device_name << ", " <<
-                message.ip_address << ", " <<
+                message.ip_address << ":" <<
                 message.tcp_port << ", " <<
                 message.udp_send << ", " <<
-                message.udp_receive << ", " <<
+                message.udp_receive << "), " <<
                 message.rssi << "%, " <<
-                message.battery << "%, " <<
-                ximu3::XIMU3_charging_status_to_string(message.charging_status) << std::endl;
+                message.battery << "% (" <<
+                ximu3::XIMU3_charging_status_to_string(message.charging_status) << ")" << std::endl;
         // std::cout << ximu3::XIMU3_network_announcement_message_to_string(message) << std::endl; // alternative to above
     }
 };

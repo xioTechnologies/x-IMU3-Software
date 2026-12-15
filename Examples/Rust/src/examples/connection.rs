@@ -123,10 +123,11 @@ pub fn statistics_closure(statistics: Statistics) {
 
 pub fn ping_closure(response: PingResponse) {
     #[rustfmt::skip]
-    println!("{}, {}, {}",
-             response.interface,
+    println!("{} ({} {}, {})",
              response.device_name,
-             response.serial_number);
+             response.model,
+             response.serial_number,
+             response.interface);
     // println!("{response}"); // alternative to above
 }
 
