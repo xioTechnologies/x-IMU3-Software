@@ -16,7 +16,8 @@ public:
            juce::Component *const bottomLeftComponent_ = nullptr,
            const int bottomLeftComponentWidth_ = 0,
            const bool resizable_ = false,
-           const std::optional<juce::Colour> &colourTag_ = {});
+           const std::optional<juce::Colour> &colourTag_ = {},
+           const bool startTyping_ = false);
 
     ~Dialog() override;
 
@@ -31,6 +32,8 @@ public:
     const juce::String icon;
 
     const std::optional<juce::Colour> colourTag;
+
+    const bool startTyping;
 
     std::function<bool()> okCallback;
     std::function<bool()> cancelCallback;
