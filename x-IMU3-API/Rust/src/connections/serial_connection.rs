@@ -79,8 +79,10 @@ impl GenericConnection for SerialConnection {
             let mut buffer = [0u8; 2048];
 
             while close_receiver.try_recv().is_err() {
-                if let Ok(number_of_bytes) = serial_port.read(buffer.as_mut_slice()) {
-                    receiver.lock().unwrap().receive_bytes(&buffer[..number_of_bytes]);
+                match serial_port.read(&mut buffer) {
+                    Ok(number_of_bytes) => receiver.lock().unwrap().receive_bytes(&buffer[..number_of_bytes]),
+                    Err(error) if error.kind() == std::io::ErrorKind::TimedOut => {}
+                    Err(_) => std::thread::sleep(std::time::Duration::from_millis(1)),
                 }
 
                 while let Ok(data) = write_receiver.try_recv() {
