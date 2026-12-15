@@ -276,7 +276,9 @@ void battery_callback(const XIMU3_BatteryMessage message, void *context) {
            message.voltage,
            message.charging_status,
            XIMU3_charging_status_to_string(XIMU3_charging_status_from_float(message.charging_status)));
-    // printf("%s (%s)\n", XIMU3_battery_message_to_string(message), XIMU3_charging_status_to_string(XIMU3_charging_status_from_float(message.charging_status))); // alternative to above
+    // char status[32];
+    // snprintf(status, sizeof(status), "%s", XIMU3_charging_status_to_string(XIMU3_charging_status_from_float(message.charging_status)));
+    // printf("%s (%s)\n", XIMU3_battery_message_to_string(message), status); // alternative to above
 }
 
 void rssi_callback(const XIMU3_RssiMessage message, void *context) {
