@@ -1,7 +1,7 @@
 import re
 from pathlib import Path
 
-version = "1.9.1"
+version = "1.10.0"
 
 
 def replace(path, string):
