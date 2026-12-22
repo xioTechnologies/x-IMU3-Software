@@ -96,7 +96,7 @@ void ConnectionPanelContainer::updateSize() {
             break;
     }
 
-    setBounds(bounds); // Update the visibility of the scrollbars
+    setSize(bounds.getWidth(), bounds.getHeight());
 
     // Prevent scrollbar overlap
     switch (getLayoutInternal()) {
@@ -113,7 +113,7 @@ void ConnectionPanelContainer::updateSize() {
             break;
     }
 
-    setBounds(bounds);
+    setSize(bounds.getWidth(), bounds.getHeight());
     resized();
 }
 
