@@ -189,27 +189,24 @@ std::optional<std::string> SettingsSchema::Group::getError() const {
     return {};
 }
 
-std::vector<SettingsSchema::Setting *> SettingsSchema::Group::flatten() const {
-    std::vector<Setting *> settings;
+std::vector<SettingsSchema::Item *> SettingsSchema::Group::flatten() const {
+    std::vector<Item *> all;
 
     for (const auto &item: items) {
-        if (auto *const group = dynamic_cast<Group *>(item.get())) {
-            const auto flattened = group->flatten();
-            settings.insert(settings.end(), flattened.begin(), flattened.end());
-            continue;
-        }
+        all.push_back(item.get());
 
-        if (auto *const setting = dynamic_cast<Setting *>(item.get())) {
-            settings.push_back(setting);
+        if (const auto *const group = dynamic_cast<const Group *>(item.get())) {
+            const auto flattened = group->flatten();
+            all.insert(all.end(), flattened.begin(), flattened.end());
         }
     }
 
-    return settings;
+    return all;
 }
 
 SettingsSchema::Setting *SettingsSchema::Group::find(const std::string &key) const {
-    for (auto *const setting: flatten()) {
-        if (setting->key == key) {
+    for (auto *const item: flatten()) {
+        if (auto *const setting = dynamic_cast<Setting *>(item); setting != nullptr && setting->key == key) {
             return setting;
         }
     }
@@ -218,7 +215,13 @@ SettingsSchema::Setting *SettingsSchema::Group::find(const std::string &key) con
 }
 
 std::unique_ptr<SettingsSchema::Group> SettingsSchema::loadSchema(const juce::ValueTree &tree) {
-    return std::make_unique<Group>(tree);
+    auto root = std::make_unique<Group>(tree);
+
+    for (auto *const item: root->flatten()) {
+        item->dependsOn = root->find(item->dependsOnKey);
+    }
+
+    return root;
 }
 
 std::unique_ptr<SettingsSchema::Group> SettingsSchema::loadSchema(std::shared_ptr<ximu3::Connection> connection) {

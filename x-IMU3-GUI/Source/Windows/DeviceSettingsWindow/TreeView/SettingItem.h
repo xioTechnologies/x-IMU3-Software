@@ -5,8 +5,8 @@
 
 class SettingItem : public TreeViewItem {
 public:
-    SettingItem(SettingsSchema::Setting &setting_, SettingsSchema::Setting *const dependsOn_, std::function<void(SettingsSchema::Setting &setting, const std::string &command)> write_, std::function<bool()> hideUnusedSettings_)
-        : TreeViewItem(setting_, dependsOn_, setting_.dependsOnValues, hideUnusedSettings_),
+    SettingItem(SettingsSchema::Setting &setting_, std::function<void(SettingsSchema::Setting &setting, const std::string &command)> write_, std::function<bool()> hideUnusedSettings_)
+        : TreeViewItem(setting_, hideUnusedSettings_),
           setting(setting_),
           write(std::move(write_)) {
     }

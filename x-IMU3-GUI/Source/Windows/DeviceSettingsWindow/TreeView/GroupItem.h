@@ -6,19 +6,19 @@
 
 class GroupItem : public TreeViewItem {
 public:
-    GroupItem(SettingsSchema::Group &group_, const SettingsSchema::Group &rootGroup, const std::function<void(SettingsSchema::Setting &setting, const std::string &command)> &write, std::function<bool()> hideUnusedSettings_)
-        : TreeViewItem(group_, rootGroup.find(group_.dependsOnKey), group_.dependsOnValues, hideUnusedSettings_),
+    GroupItem(SettingsSchema::Group &group_, const std::function<void(SettingsSchema::Setting &setting, const std::string &command)> &write, std::function<bool()> hideUnusedSettings_)
+        : TreeViewItem(group_, hideUnusedSettings_),
           group(group_) {
         setLinesDrawnForSubItems(false);
 
         for (const auto &item_: group.items) {
             if (auto *const subGroup = dynamic_cast<SettingsSchema::Group *>(item_.get())) {
-                addSubItem(new GroupItem(*subGroup, rootGroup, write, hideUnusedSettings_));
+                addSubItem(new GroupItem(*subGroup, write, hideUnusedSettings_));
                 continue;
             }
 
             if (auto *const setting = dynamic_cast<SettingsSchema::Setting *>(item_.get())) {
-                addSubItem(new SettingItem(*setting, rootGroup.find(setting->dependsOnKey), write, hideUnusedSettings_));
+                addSubItem(new SettingItem(*setting, write, hideUnusedSettings_));
             }
         }
 

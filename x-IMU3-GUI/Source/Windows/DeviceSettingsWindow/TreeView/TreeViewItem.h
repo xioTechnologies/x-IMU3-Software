@@ -2,14 +2,13 @@
 
 #include "../SettingsSchema.h"
 #include <algorithm>
+#include <functional>
 #include "SettingItemComponent.h"
 
 class TreeViewItem : public juce::TreeViewItem {
 public:
-    TreeViewItem(const SettingsSchema::Item &item_, SettingsSchema::Setting *const dependsOn_, std::vector<std::string> dependsOnValues_, std::function<bool()> hideUnusedSettings_)
+    TreeViewItem(const SettingsSchema::Item &item_, std::function<bool()> hideUnusedSettings_)
         : item(item_),
-          dependsOn(dependsOn_),
-          dependsOnValues(std::move(dependsOnValues_)),
           hideUnusedSettings(hideUnusedSettings_) {
     }
 
@@ -35,17 +34,29 @@ public:
             return;
         }
 
-        if (dependsOn != nullptr && dependsOn->status == SettingsSchema::Setting::Status::confirmed) {
-            unused = std::find(dependsOnValues.begin(), dependsOnValues.end(), dependsOn->value) == dependsOnValues.end();
+        std::vector<const SettingsSchema::Item *> dependencies;
+        for (const SettingsSchema::Item *current = &item; current->dependsOn != nullptr; current = current->dependsOn) {
+            if (std::find(dependencies.begin(), dependencies.end(), current) != dependencies.end()) {
+                break;
+            }
+            dependencies.push_back(current);
         }
+
+        if (std::any_of(dependencies.begin(), dependencies.end(), [](const auto *dependency) {
+            return dependency->dependsOn->status != SettingsSchema::Setting::Status::confirmed;
+        })) {
+            return;
+        }
+
+        unused = std::any_of(dependencies.begin(), dependencies.end(), [](const auto *dependency) {
+            const auto &values = dependency->dependsOnValues;
+            return std::find(values.begin(), values.end(), dependency->dependsOn->value) == values.end();
+        });
     }
 
 private:
     const SettingsSchema::Item &item;
-    SettingsSchema::Setting *const dependsOn;
-    const std::vector<std::string> dependsOnValues;
     std::function<bool()> hideUnusedSettings;
-
     bool unused = false;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(TreeViewItem)

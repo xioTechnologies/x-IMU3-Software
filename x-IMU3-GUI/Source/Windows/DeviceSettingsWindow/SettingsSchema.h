@@ -9,6 +9,8 @@
 #include "Ximu3.hpp"
 
 namespace SettingsSchema {
+    class Setting;
+
     class Item {
     public:
         Item(const std::string &name);
@@ -22,6 +24,7 @@ namespace SettingsSchema {
         std::string name{};
         std::string dependsOnKey{};
         std::vector<std::string> dependsOnValues{};
+        Setting *dependsOn = nullptr;
     };
 
     class Setting : public Item {
@@ -82,7 +85,7 @@ namespace SettingsSchema {
 
         std::optional<std::string> getError() const override;
 
-        std::vector<Setting *> flatten() const;
+        std::vector<Item *> flatten() const;
 
         Setting *find(const std::string &key) const;
     };
