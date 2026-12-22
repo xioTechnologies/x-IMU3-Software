@@ -152,6 +152,10 @@ SettingsSchema::Group::Group(const juce::ValueTree &tree) : Item(tree) {
     expand = tree.getProperty(SettingsIds::expand, true);
 
     for (auto child: tree) {
+        if (child[SettingsIds::skip]) {
+            continue;
+        }
+
         if (child.hasType(SettingsIds::Group)) {
             items.push_back(std::make_unique<Group>(child));
             continue;
