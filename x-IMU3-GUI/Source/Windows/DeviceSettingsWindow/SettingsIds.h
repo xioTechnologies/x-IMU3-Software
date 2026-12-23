@@ -14,6 +14,7 @@ namespace SettingsIds {
     DECLARE_ID(readOnly)
     DECLARE_ID(emptyString)
     DECLARE_ID(expand)
+    DECLARE_ID(skip)
     DECLARE_ID(dependsOnKey)
     DECLARE_ID(dependsOnValues)
     DECLARE_ID(value)

@@ -38,6 +38,27 @@
         <Command key="test"/>
     </Commands>
     <Settings>
+        <Group name="Calibration" expand="false" skip="true">
+            <Setting key="calibration_date" name="Date" type="string" readOnly="true"/>
+            <Group name="Gyroscope">
+                <Setting key="gyroscope_misalignment" name="Misalignment" readOnly="true"/>
+                <Setting key="gyroscope_sensitivity" name="Sensitivity" readOnly="true"/>
+                <Setting key="gyroscope_offset" name="Offset" readOnly="true"/>
+            </Group>
+            <Group name="Accelerometer">
+                <Setting key="accelerometer_misalignment" name="Misalignment" readOnly="true"/>
+                <Setting key="accelerometer_sensitivity" name="Sensitivity" readOnly="true"/>
+                <Setting key="accelerometer_offset" name="Offset" readOnly="true"/>
+            </Group>
+            <Group name="Magnetic">
+                <Setting key="soft_iron_matrix" name="Soft-Iron" readOnly="true"/>
+                <Setting key="hard_iron_offset" name="Hard-Iron" readOnly="true"/>
+            </Group>
+            <Group name="Correction">
+                <Setting key="bias_correction_offset" name="Bias" readOnly="true"/>
+                <Setting key="hard_iron_correction_offset" name="Hard-Iron" readOnly="true"/>
+            </Group>
+        </Group>
         <Group name="Device Information" expand="false">
             <Setting key="model" name="Model" type="string" readOnly="true"/>
             <Setting key="serial_number" name="Serial Number" type="string" readOnly="true"/>
