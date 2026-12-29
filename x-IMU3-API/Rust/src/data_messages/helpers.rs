@@ -2,7 +2,7 @@ use core::slice;
 use std::cmp;
 use std::os::raw::c_char;
 
-pub const DATA_MESSAGE_CHAR_ARRAY_SIZE: usize = 256;
+pub const DATA_MESSAGE_CHAR_ARRAY_SIZE: usize = 257; // 256 plus null termination appended by API
 
 pub const DATA_MESSAGE_EMPTY_CHAR_ARRAY: [c_char; DATA_MESSAGE_CHAR_ARRAY_SIZE] = ['\0' as c_char; DATA_MESSAGE_CHAR_ARRAY_SIZE];
 
