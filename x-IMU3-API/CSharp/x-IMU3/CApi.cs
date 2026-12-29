@@ -7,7 +7,7 @@ namespace Ximu3
     {
         public const int XIMU3_DEFAULT_RETRIES = 2;
         public const int XIMU3_DEFAULT_TIMEOUT = 500;
-        public const int XIMU3_DATA_MESSAGE_CHAR_ARRAY_SIZE = 256;
+        public const int XIMU3_DATA_MESSAGE_CHAR_ARRAY_SIZE = 257;
         public const int XIMU3_CHAR_ARRAY_SIZE = 256;
         public const int XIMU3_MAX_NUMBER_OF_MUX_CHANNELS = 254;
 
